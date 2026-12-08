@@ -2,6 +2,7 @@
 
 namespace App\Auth;
 
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
@@ -47,7 +48,7 @@ class GroepsadminMemberDirectory implements MemberDirectory
             }
 
             $end = $entry['einde'] ?? null;
-            if (is_string($end) && $end !== '' && Carbon::parse($end)->endOfDay()->isPast()) {
+            if (is_string($end) && $end !== '' && $this->hasEnded($end)) {
                 continue;
             }
 
@@ -55,5 +56,15 @@ class GroepsadminMemberDirectory implements MemberDirectory
         }
 
         return $functions;
+    }
+
+    /** An end date we cannot read counts as ended: no access is granted on a guess. */
+    private function hasEnded(string $end): bool
+    {
+        try {
+            return Carbon::parse($end)->endOfDay()->isPast();
+        } catch (InvalidFormatException) {
+            return true;
+        }
     }
 }

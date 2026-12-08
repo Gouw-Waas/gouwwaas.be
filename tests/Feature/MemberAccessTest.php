@@ -56,21 +56,32 @@ class MemberAccessTest extends TestCase
         Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://ga.test/rest-ga/'));
     }
 
-    public function test_it_throws_when_the_api_fails(): void
+    public function test_it_throws_when_the_api_answers_with_an_error(): void
     {
-        $directory = new GroepsadminMemberDirectory('https://ga.test/rest-ga');
-
         Http::fake(['*' => Http::response('', 503)]);
-        try {
-            $directory->functionsFor('token');
-            $this->fail('Expected MemberDirectoryUnavailable');
-        } catch (MemberDirectoryUnavailable) {
-            $this->addToAssertionCount(1);
-        }
 
-        Http::fake(['*' => Http::failedConnection()]);
         $this->expectException(MemberDirectoryUnavailable::class);
-        $directory->functionsFor('token');
+        (new GroepsadminMemberDirectory('https://ga.test/rest-ga'))->functionsFor('token');
+    }
+
+    public function test_it_throws_when_the_connection_fails(): void
+    {
+        Http::fake(['*' => Http::failedConnection()]);
+
+        $this->expectException(MemberDirectoryUnavailable::class);
+        (new GroepsadminMemberDirectory('https://ga.test/rest-ga'))->functionsFor('token');
+    }
+
+    public function test_a_function_with_an_unreadable_end_date_grants_no_access(): void
+    {
+        Http::fake(['*' => Http::response(['functies' => [
+            ['groep' => 'O3000P', 'functie' => 'GROEPSLEIDER', 'begin' => '2020-01-01', 'einde' => 'not a date'],
+            ['groep' => 'O3001G', 'functie' => 'VGA', 'begin' => '2020-01-01'],
+        ]])]);
+
+        $functions = (new GroepsadminMemberDirectory('https://ga.test/rest-ga'))->functionsFor('token');
+
+        $this->assertEquals([new MemberFunction('O3001G', 'VGA')], $functions);
     }
 
     public function test_it_matches_team_accounts_by_group_and_function(): void
