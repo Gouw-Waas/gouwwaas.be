@@ -15,13 +15,19 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
-// is_admin is deliberately not fillable: it can't be set through any form.
+// is_admin and kind are deliberately not fillable: they can't be set through any form.
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    /** A fallback admin with a password. */
+    public const KIND_LOCAL = 'local';
+
+    /** A shared account that members log into through Keycloak. */
+    public const KIND_TEAM = 'team';
 
     /**
      * Get the attributes that should be cast.
@@ -35,6 +41,17 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_admin' => 'boolean',
         ];
+    }
+
+    public function isLocal(): bool
+    {
+        return $this->kind === self::KIND_LOCAL;
+    }
+
+    /** @return HasMany<AccountFunction, $this> */
+    public function functionLinks(): HasMany
+    {
+        return $this->hasMany(AccountFunction::class);
     }
 
     /** @return HasMany<Activity, $this> */

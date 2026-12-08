@@ -30,6 +30,7 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'kind' => User::KIND_TEAM,
         ];
     }
 
@@ -39,6 +40,17 @@ class UserFactory extends Factory
     public function admin(): static
     {
         return $this->state(fn (array $attributes) => [
+            'is_admin' => true,
+        ]);
+    }
+
+    /**
+     * Indicate that the user is a local (fallback) admin account.
+     */
+    public function local(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'kind' => User::KIND_LOCAL,
             'is_admin' => true,
         ]);
     }

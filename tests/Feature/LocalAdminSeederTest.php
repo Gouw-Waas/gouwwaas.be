@@ -21,6 +21,7 @@ class LocalAdminSeederTest extends TestCase
         $admin = User::sole();
         $this->assertSame('admin@gouwwaas.be', $admin->email);
         $this->assertTrue($admin->is_admin);
+        $this->assertSame(User::KIND_LOCAL, $admin->kind);
         $this->assertTrue(Hash::check('password', $admin->password));
     }
 }
