@@ -44,6 +44,16 @@ class NavigationTest extends TestCase
             ->assertDontSee('Ander account');
     }
 
+    public function test_a_member_without_a_name_just_sees_the_account(): void
+    {
+        $team = User::factory()->create(['name' => 'District Klaas']);
+        $session = ['member' => ['name' => '', 'accounts' => [$team->id], 'checked_at' => now()->timestamp]];
+
+        $this->actingAs($team)->withSession($session)->get('/districten')->assertOk()
+            ->assertSee('District Klaas')
+            ->assertDontSee('· District Klaas');
+    }
+
     public function test_a_member_with_two_accounts_can_switch(): void
     {
         $a = User::factory()->create(['name' => 'District Klaas']);

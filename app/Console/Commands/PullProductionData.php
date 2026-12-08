@@ -33,7 +33,7 @@ class PullProductionData extends Command
     /** Runtime state and accounts: never copied. */
     private const SKIP = [
         'migrations', 'sessions', 'cache', 'cache_locks', 'jobs', 'job_batches',
-        'failed_jobs', 'password_reset_tokens', 'users',
+        'failed_jobs', 'password_reset_tokens', 'users', 'account_functions',
     ];
 
     private const PRODUCTION_ENV_FILE = '.env.prod';

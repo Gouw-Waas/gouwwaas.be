@@ -94,7 +94,8 @@ Route::post('/mollie/webhook', [CheckoutController::class, 'webhook'])
 
 // Logging in with the scouts account (Keycloak). Not behind `guest`: a member who is
 // already logged in can come back through here to be re-checked.
-Route::middleware('throttle:10,1')->group(function () {
+// A whole group may log in on the same wifi (one IP), hence the generous limit.
+Route::middleware('throttle:30,1')->group(function () {
     Route::get('/login/scouts', [ScoutsLoginController::class, 'redirect'])->name('login.scouts');
     Route::get('/login/scouts/callback', [ScoutsLoginController::class, 'callback'])->name('login.scouts.callback');
 });

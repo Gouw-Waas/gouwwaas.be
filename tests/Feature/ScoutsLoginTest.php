@@ -208,6 +208,19 @@ class ScoutsLoginTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_a_refused_login_by_a_logged_in_password_admin_keeps_the_message_on_the_home_page(): void
+    {
+        $admin = User::factory()->local()->create();
+
+        $this->actingAs($admin)->get('/login/scouts/callback?error=access_denied')
+            ->assertRedirect(route('home'))
+            ->assertSessionHas('status', 'Inloggen via de Groepsadmin is niet gelukt. Probeer het opnieuw.');
+
+        $this->assertAuthenticatedAs($admin);
+        $this->followingRedirects()->actingAs($admin)->get('/login/scouts/callback?error=access_denied')
+            ->assertSee('Inloggen via de Groepsadmin is niet gelukt.');
+    }
+
     public function test_a_refused_relogin_leaves_no_member_state_and_logs_out(): void
     {
         $a = $this->teamAccount('Account A');

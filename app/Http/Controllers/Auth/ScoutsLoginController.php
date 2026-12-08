@@ -84,6 +84,12 @@ class ScoutsLoginController extends Controller
         }
         MemberSession::forget($request->session());
 
+        // /login is for guests only: someone who is still logged in (a password admin) would
+        // be bounced from it and lose the message, so show it on the home page instead.
+        if (Auth::check()) {
+            return redirect()->route('home')->with('status', $message);
+        }
+
         return redirect()->route('login')->withErrors(['scouts' => $message]);
     }
 }
