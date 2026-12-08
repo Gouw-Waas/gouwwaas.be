@@ -83,7 +83,8 @@ The site is in Dutch (`APP_LOCALE=nl`).
 - `/privacy` – privacy statement (`resources/views/privacy.blade.php`), linked from the
   footer and the registration form. Update it (and its "laatst aangepast" date) when the
   site starts collecting or sharing other data
-- `/login` – login; once logged in the header shows "Welkom {naam}!"
+- `/login` – login: "Inloggen met Groepsadmin" (Keycloak) or, for fallback admins, e-mail and
+  password; once logged in the header shows the member and the account
 - `/wachtwoord-vergeten` – request a password reset e-mail
 - `/profiel` – logged-in users: see name and e-mail, change password
 - `/organisatie` – admins only ("Organisatie" in the header), four tabs: **Gegevens**
@@ -92,12 +93,21 @@ The site is in Dutch (`APP_LOCALE=nl`).
   (`/organisatie/attest`: certificate stamp and preview) and **Extern attest**
   (`/organisatie/extern-attest`: certificates for an activity someone else organised)
 
-**Users and admins.** Admins (`users.is_admin`) manage the other users. The flag
-cannot be set through the website: the account that existed when the
-`add_is_admin_to_users_table` migration ran became the admin. New users get an
-e-mail to choose their own password; "Wachtwoord resetten" makes the current
-password unusable, logs the user out everywhere and e-mails a reset link. Reset
-links are valid for 24 hours.
+**Users and admins.** Members log in with their scouts account (*Groepsadmin login*, via
+the scouts Keycloak, client `O3000P`). Such a login only works for a **team account**
+(`users.kind = team`: a district, the gouw, ...) that has a **function link**: a group
+number plus a function code, e.g. `O3000P GRL`, set by an admin on the user screen. A
+member who holds a linked function in the Groepsadmin gets that account (and can switch
+if several match). Nothing about the member is stored in the database: name and check time
+live in the session, which is re-checked against the Groepsadmin every 8 hours
+(`MEMBER_ACCESS_MAX_AGE`, in minutes, default 480). Team accounts have no password.
+
+**Fallback admins** (`users.kind = local`) log in with e-mail and password. They exist only
+on the server, created with `php artisan user:create "Name" email` (not through the
+website); they manage the team accounts and their function links. Admins
+(`users.is_admin`) manage the other users; the flag cannot be set through the website.
+"Wachtwoord resetten" on a password account makes the current password unusable, logs the
+user out everywhere and e-mails a reset link. Reset links are valid for 24 hours.
 
 **Activities.** Every logged-in user can create activities (`/activiteiten/nieuw`)
 with a start (and optional end), location, description, registration deadline,
@@ -396,11 +406,20 @@ mv public_html public_html.bak
 ln -s current/public public_html
 ```
 
-After the first deploy, create a login on the server:
+After the first deploy, create a fallback admin (password login) on the server:
 
 ```sh
 cd <DEPLOY_PATH>/current && php artisan user:create "Your Name" you@example.com
 ```
+
+### Deploy checklist for the Groepsadmin login
+
+1. Add the GitHub secret `KEYCLOAK_CLIENT_SECRET` (client secret of `O3000P`).
+2. In Keycloak, register the redirect URIs `https://<site>/login/scouts/callback` (and
+   locally `http://localhost:8000/login/scouts/callback`) on client `O3000P`.
+3. Merge to `main` (this deploys). The district accounts' passwords stop working at that moment.
+4. Right away, a fallback admin logs in with a password and links the functions to the
+   district accounts (*Organisatie → Gebruikers*).
 
 To roll back, re-run the workflow run of an earlier commit in the GitHub *Actions*
 tab, or on the server point the `current` symlink at a previous folder in `releases/`.

@@ -96,9 +96,9 @@ class AdminUsersTest extends TestCase
         $this->actingAs($admin)->post('/organisatie/gebruikers', [
             'name' => 'Nieuwe Leiding',
             'email' => 'nieuw@example.com',
-            'functions' => "O3000P grl
+            'functions' => 'O3000P grl
 O3000P GRL
-o3000p Grl",
+o3000p Grl',
         ])->assertSessionHasNoErrors();
 
         $links = User::where('email', 'nieuw@example.com')->firstOrFail()->functionLinks;
