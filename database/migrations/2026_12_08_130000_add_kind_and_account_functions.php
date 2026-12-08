@@ -10,23 +10,23 @@ return new class extends Migration
 {
     /**
      * Accounts are either "local" (a fallback admin with a password) or "team" (a shared account
-     * that members reach through Keycloak). A team account is linked to the group/function
-     * combinations whose holders may use it.
+     * that members reach through Keycloak). A team account belongs to one group and lists the
+     * function codes within that group whose holders may use it.
      */
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
             $table->string('kind', 10)->default('team')->after('is_admin');
+            $table->string('group_number', 10)->nullable()->after('kind');
         });
 
         Schema::create('account_functions', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('group_number', 10);
             $table->string('function_code', 100);
             $table->timestamps();
 
-            $table->unique(['user_id', 'group_number', 'function_code']);
+            $table->unique(['user_id', 'function_code']);
         });
 
         self::convertExistingUsers();
@@ -56,7 +56,7 @@ return new class extends Migration
         Schema::dropIfExists('account_functions');
 
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn('kind');
+            $table->dropColumn(['kind', 'group_number']);
         });
     }
 };

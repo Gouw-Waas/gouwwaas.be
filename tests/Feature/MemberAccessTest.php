@@ -28,7 +28,8 @@ class MemberAccessTest extends TestCase
 
     private function link(User $user, string $group, string $function): void
     {
-        $user->functionLinks()->create(['group_number' => $group, 'function_code' => $function]);
+        $user->forceFill(['group_number' => $group])->save();
+        $user->functionLinks()->create(['function_code' => $function]);
     }
 
     public function test_it_returns_only_active_functions(): void
@@ -126,17 +127,38 @@ class MemberAccessTest extends TestCase
     public function test_an_account_matched_by_two_functions_is_returned_once(): void
     {
         $a = User::factory()->create(['name' => 'B']);
-        $this->link($a, 'O3000P', 'GROEPSLEIDER');
-        $this->link($a, 'O3001G', 'DISTRICTSCOMMISSARIS');
+        $this->link($a, 'O3000P', 'GRL');
+        $a->functionLinks()->create(['function_code' => 'DC']);
         $other = User::factory()->create(['name' => 'A']);
-        $this->link($other, 'O3000P', 'GROEPSLEIDER');
+        $this->link($other, 'O3000P', 'GRL');
 
         $accounts = (new MemberAccess)->accountsFor([
-            new MemberFunction('O3000P', 'GROEPSLEIDER'),
-            new MemberFunction('O3001G', 'DISTRICTSCOMMISSARIS'),
+            new MemberFunction('O3000P', 'GRL'),
+            new MemberFunction('O3000P', 'DC'),
         ]);
 
         $this->assertSame([$other->id, $a->id], $accounts->pluck('id')->all());
         $this->assertSame(0, (new MemberAccess)->accountsFor([])->count());
+    }
+
+    public function test_a_team_only_matches_functions_in_its_own_group(): void
+    {
+        $klaas = User::factory()->create(['name' => 'District Klaas']);
+        $this->link($klaas, 'O3100D', 'DC');
+
+        $this->assertCount(0, (new MemberAccess)->accountsFor([
+            new MemberFunction('O3000P', 'DC'),
+            new MemberFunction('O3100D', 'GRL'),
+        ]));
+    }
+
+    public function test_codes_from_the_member_api_match_regardless_of_case(): void
+    {
+        $team = User::factory()->create(['name' => 'Team']);
+        $this->link($team, 'O3000P', 'GRL');
+
+        $accounts = (new MemberAccess)->accountsFor([new MemberFunction('o3000p', 'grl')]);
+
+        $this->assertSame([$team->id], $accounts->pluck('id')->all());
     }
 }

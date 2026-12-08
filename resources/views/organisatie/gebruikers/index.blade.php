@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Gebruikers')
+@section('title', 'Gebruikers/Teams')
 
-{{-- Organisatie → Gebruikers (admins). --}}
+{{-- Organisatie → Gebruikers/Teams (admins). Fallback admins are managed on the server and not listed. --}}
 @section('content')
     <section class="page-header">
         <div class="container">
@@ -34,17 +34,18 @@
                             @endif
                         </p>
                         <p class="muted">{{ $user->email }}</p>
-                        @if ($user->isLocal())
-                            <p class="muted small">Noodaccount met wachtwoord, alleen op de server te beheren.</p>
-                        @else
-                            <p class="muted small">
-                                @forelse ($user->functionLinks->sortBy(['group_number', 'function_code']) as $link)
-                                    {{ $link->group_number }} {{ $link->function_code }}@unless ($loop->last), @endunless
+                        <p class="muted small">
+                            @if ($user->group_number)
+                                {{ $user->group_number }}:
+                                @forelse ($user->functionLinks->sortBy('function_code') as $link)
+                                    <span class="chip chip-static">{{ $link->function_code }}</span>
                                 @empty
-                                    Geen functies gekoppeld.
+                                    geen functies gekoppeld.
                                 @endforelse
-                            </p>
-                        @endif
+                            @else
+                                Nog geen groep gekoppeld: niemand kan op dit team inloggen.
+                            @endif
+                        </p>
                     </div>
 
                     <div class="user-actions">

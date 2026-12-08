@@ -18,8 +18,8 @@ class RefreshMemberAccessTest extends TestCase
 
     private function teamAccount(string $name, string $function, string $group): User
     {
-        $user = User::factory()->create(['name' => $name]);
-        $user->functionLinks()->create(['group_number' => $group, 'function_code' => $function]);
+        $user = User::factory()->create(['name' => $name, 'group_number' => $group]);
+        $user->functionLinks()->create(['function_code' => $function]);
 
         return $user;
     }

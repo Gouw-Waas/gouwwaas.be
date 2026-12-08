@@ -12,7 +12,34 @@ class AdminUsersTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const MESSAGE = 'Elke regel is een groepsnummer en een functiecode, bv. O3000P GRL.';
+    private const CODE_MESSAGE = 'Een functiecode is een korte code zonder spaties, bv. GRL.';
+
+    private const GROUP_MESSAGE = 'Een groepsnummer bestaat uit 6 letters en cijfers, bv. O3100D.';
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function team(array $overrides = []): array
+    {
+        return [
+            'name' => 'District Klaas',
+            'email' => 'klaas@example.com',
+            'group_number' => 'O3100D',
+            'functions' => "DC\nADC",
+            ...$overrides,
+        ];
+    }
+
+    private function teamAccount(string $group = 'O3000P', string ...$codes): User
+    {
+        $user = User::factory()->create(['group_number' => $group]);
+        foreach ($codes as $code) {
+            $user->functionLinks()->create(['function_code' => $code]);
+        }
+
+        return $user;
+    }
 
     public function test_non_admins_cannot_manage_users(): void
     {
@@ -20,7 +47,7 @@ class AdminUsersTest extends TestCase
         $other = User::factory()->create();
 
         $this->actingAs($user)->get('/organisatie/gebruikers')->assertForbidden();
-        $this->actingAs($user)->post('/organisatie/gebruikers', ['name' => 'X', 'email' => 'x@example.com'])->assertForbidden();
+        $this->actingAs($user)->post('/organisatie/gebruikers', $this->team())->assertForbidden();
         $this->actingAs($user)->delete("/organisatie/gebruikers/{$other->id}")->assertForbidden();
 
         $this->assertModelExists($other);
@@ -37,99 +64,85 @@ class AdminUsersTest extends TestCase
         $this->actingAs(User::factory()->admin()->create())->get('/')->assertSee('>Organisatie<', false);
     }
 
-    public function test_admin_creates_a_team_account_with_function_links(): void
+    public function test_the_tab_is_called_gebruikers_teams(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())->get('/organisatie/gebruikers')
+            ->assertOk()->assertSee('>Gebruikers/Teams<', false);
+    }
+
+    public function test_admin_creates_a_team_with_one_group_and_its_function_codes(): void
     {
         Notification::fake();
         $admin = User::factory()->admin()->create();
 
-        $this->actingAs($admin)->post('/organisatie/gebruikers', [
-            'name' => 'Nieuwe Leiding',
-            'email' => 'nieuw@example.com',
-            'functions' => "O3000P GRL\nO3101D DC",
-        ])->assertRedirect('/organisatie/gebruikers');
+        $this->actingAs($admin)->post('/organisatie/gebruikers', $this->team())
+            ->assertRedirect('/organisatie/gebruikers');
 
-        $user = User::where('email', 'nieuw@example.com')->firstOrFail();
+        $user = User::where('email', 'klaas@example.com')->firstOrFail();
         $this->assertSame(User::KIND_TEAM, $user->kind);
         $this->assertFalse($user->is_admin);
-        $this->assertEqualsCanonicalizing(
-            ['O3000P GRL', 'O3101D DC'],
-            $user->functionLinks->map(fn ($l) => "{$l->group_number} {$l->function_code}")->all(),
-        );
+        $this->assertSame('O3100D', $user->group_number);
+        $this->assertEqualsCanonicalizing(['DC', 'ADC'], $user->functionLinks->pluck('function_code')->all());
         Notification::assertNothingSent();
     }
 
-    public function test_function_links_are_normalised(): void
+    public function test_a_team_needs_a_valid_group_number(): void
     {
         $admin = User::factory()->admin()->create();
 
-        $this->actingAs($admin)->post('/organisatie/gebruikers', [
-            'name' => 'Nieuwe Leiding',
-            'email' => 'nieuw@example.com',
-            'functions' => "o3000p  GRL\nO3000P GRL\n\n",
-        ])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post('/organisatie/gebruikers', $this->team(['group_number' => '']))
+            ->assertSessionHasErrors(['group_number' => 'Vul het groepsnummer van dit team in.']);
 
-        $links = User::where('email', 'nieuw@example.com')->firstOrFail()->functionLinks;
-        $this->assertCount(1, $links);
-        $this->assertSame('O3000P', $links[0]->group_number);
-        $this->assertSame('GRL', $links[0]->function_code);
-    }
-
-    public function test_invalid_function_lines_are_rejected(): void
-    {
-        $admin = User::factory()->admin()->create();
-
-        foreach (['O3000P', 'not a group GRL'] as $text) {
-            $this->actingAs($admin)->post('/organisatie/gebruikers', [
-                'name' => 'Nieuwe Leiding',
-                'email' => 'nieuw@example.com',
-                'functions' => $text,
-            ])->assertSessionHasErrors(['functions' => self::MESSAGE]);
+        foreach (['O3100', 'O3100D extra', 'O3-00D'] as $group) {
+            $this->actingAs($admin)->post('/organisatie/gebruikers', $this->team(['group_number' => $group]))
+                ->assertSessionHasErrors(['group_number' => self::GROUP_MESSAGE]);
         }
 
-        $this->assertDatabaseMissing('users', ['email' => 'nieuw@example.com']);
+        $this->assertDatabaseMissing('users', ['email' => 'klaas@example.com']);
     }
 
-    public function test_function_codes_are_capitalised_and_deduplicated_case_insensitively(): void
+    public function test_group_number_and_codes_are_capitalised_and_codes_deduplicated(): void
     {
         $admin = User::factory()->admin()->create();
 
-        $this->actingAs($admin)->post('/organisatie/gebruikers', [
-            'name' => 'Nieuwe Leiding',
-            'email' => 'nieuw@example.com',
-            'functions' => 'O3000P grl
-O3000P GRL
-o3000p Grl',
-        ])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post('/organisatie/gebruikers', $this->team([
+            'group_number' => 'o3100d',
+            'functions' => "dc\nDC, Dc   adc\n\n",
+        ]))->assertSessionHasNoErrors();
 
-        $links = User::where('email', 'nieuw@example.com')->firstOrFail()->functionLinks;
-        $this->assertCount(1, $links);
-        $this->assertSame('GRL', $links[0]->function_code);
+        $user = User::where('email', 'klaas@example.com')->firstOrFail();
+        $this->assertSame('O3100D', $user->group_number);
+        $this->assertEqualsCanonicalizing(['DC', 'ADC'], $user->functionLinks->pluck('function_code')->all());
+    }
+
+    public function test_a_team_may_start_without_function_codes(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->post('/organisatie/gebruikers', $this->team(['functions' => '']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(0, User::where('email', 'klaas@example.com')->firstOrFail()->functionLinks()->count());
     }
 
     public function test_an_overlong_function_code_is_a_validation_error(): void
     {
         $admin = User::factory()->admin()->create();
 
-        $this->actingAs($admin)->post('/organisatie/gebruikers', [
-            'name' => 'Nieuwe Leiding',
-            'email' => 'nieuw@example.com',
-            'functions' => 'O3000P '.str_repeat('X', 101),
-        ])->assertSessionHasErrors(['functions' => self::MESSAGE]);
+        $this->actingAs($admin)->post('/organisatie/gebruikers', $this->team(['functions' => str_repeat('X', 101)]))
+            ->assertSessionHasErrors(['functions' => self::CODE_MESSAGE]);
 
-        $this->assertDatabaseMissing('users', ['email' => 'nieuw@example.com']);
+        $this->assertDatabaseMissing('users', ['email' => 'klaas@example.com']);
     }
 
     public function test_an_array_for_functions_is_a_validation_error_not_a_crash(): void
     {
         $admin = User::factory()->admin()->create();
 
-        $this->actingAs($admin)->post('/organisatie/gebruikers', [
-            'name' => 'Nieuwe Leiding',
-            'email' => 'nieuw@example.com',
-            'functions' => ['O3000P GRL'],
-        ])->assertSessionHasErrors('functions');
+        $this->actingAs($admin)->post('/organisatie/gebruikers', $this->team(['functions' => ['DC']]))
+            ->assertSessionHasErrors('functions');
 
-        $this->assertDatabaseMissing('users', ['email' => 'nieuw@example.com']);
+        $this->assertDatabaseMissing('users', ['email' => 'klaas@example.com']);
     }
 
     public function test_email_must_be_unique(): void
@@ -137,27 +150,24 @@ o3000p Grl',
         $admin = User::factory()->admin()->create();
         $existing = User::factory()->create();
 
-        $this->actingAs($admin)->post('/organisatie/gebruikers', ['name' => 'Dubbel', 'email' => $existing->email])
+        $this->actingAs($admin)->post('/organisatie/gebruikers', $this->team(['email' => $existing->email]))
             ->assertSessionHasErrors('email');
     }
 
-    public function test_admin_can_update_a_team_account_and_replace_its_links(): void
+    public function test_admin_can_update_a_team_and_replace_its_group_and_codes(): void
     {
         $admin = User::factory()->admin()->create();
-        $user = User::factory()->create();
-        $user->functionLinks()->create(['group_number' => 'O3000P', 'function_code' => 'GRL']);
+        $user = $this->teamAccount('O3000P', 'GRL');
 
-        $this->actingAs($admin)->put("/organisatie/gebruikers/{$user->id}", [
+        $this->actingAs($admin)->put("/organisatie/gebruikers/{$user->id}", $this->team([
             'name' => 'Andere Naam',
             'email' => $user->email,
-            'functions' => 'O3101D DC',
-        ])->assertRedirect('/organisatie/gebruikers');
+        ]))->assertRedirect('/organisatie/gebruikers');
 
-        $this->assertSame('Andere Naam', $user->fresh()->name);
-        $links = $user->functionLinks()->get();
-        $this->assertCount(1, $links);
-        $this->assertSame('O3101D', $links[0]->group_number);
-        $this->assertSame('DC', $links[0]->function_code);
+        $user->refresh();
+        $this->assertSame('Andere Naam', $user->name);
+        $this->assertSame('O3100D', $user->group_number);
+        $this->assertEqualsCanonicalizing(['DC', 'ADC'], $user->functionLinks()->pluck('function_code')->all());
     }
 
     public function test_admin_can_delete_a_team_account_but_not_themselves(): void
@@ -177,14 +187,12 @@ o3000p Grl',
         $admin = User::factory()->admin()->create();
         $user = User::factory()->create();
 
-        $this->actingAs($admin)->post('/organisatie/gebruikers', [
-            'name' => 'Nieuwe Leiding', 'email' => 'nieuw@example.com', 'is_admin' => '1',
-        ])->assertRedirect();
-        $this->assertFalse(User::where('email', 'nieuw@example.com')->firstOrFail()->is_admin);
+        $this->actingAs($admin)->post('/organisatie/gebruikers', $this->team(['is_admin' => '1']))->assertRedirect();
+        $this->assertFalse(User::where('email', 'klaas@example.com')->firstOrFail()->is_admin);
 
-        $this->actingAs($admin)->put("/organisatie/gebruikers/{$user->id}", [
-            'name' => $user->name, 'email' => $user->email, 'is_admin' => '1',
-        ])->assertRedirect();
+        $this->actingAs($admin)->put("/organisatie/gebruikers/{$user->id}", $this->team([
+            'email' => $user->email, 'is_admin' => '1',
+        ]))->assertRedirect();
         $this->assertFalse($user->fresh()->is_admin);
 
         $this->actingAs($admin)->get("/organisatie/gebruikers/{$user->id}/edit")
@@ -198,9 +206,9 @@ o3000p Grl',
 
         foreach ($targets as $target) {
             $this->actingAs($admin)->get("/organisatie/gebruikers/{$target->id}/edit")->assertForbidden();
-            $this->actingAs($admin)->put("/organisatie/gebruikers/{$target->id}", [
-                'name' => 'Gekaapt', 'email' => $target->email, 'functions' => 'O3000P GRL',
-            ])->assertForbidden();
+            $this->actingAs($admin)->put("/organisatie/gebruikers/{$target->id}", $this->team([
+                'name' => 'Gekaapt', 'email' => $target->email,
+            ]))->assertForbidden();
             $this->actingAs($admin)->delete("/organisatie/gebruikers/{$target->id}")->assertForbidden();
 
             $this->assertNotSame('Gekaapt', $target->fresh()->name);
@@ -211,22 +219,22 @@ o3000p Grl',
     public function test_fallback_admin_marks_and_edits_admin_team_accounts(): void
     {
         $local = User::factory()->local()->create();
-        $target = User::factory()->admin()->create();
-        $target->functionLinks()->create(['group_number' => 'O3000P', 'function_code' => 'GRL']);
+        $target = User::factory()->admin()->create(['group_number' => 'O3000P']);
+        $target->functionLinks()->create(['function_code' => 'GRL']);
 
         $this->actingAs($local)->get("/organisatie/gebruikers/{$target->id}/edit")
             ->assertOk()->assertSee('name="is_admin"', false);
 
-        $this->actingAs($local)->put("/organisatie/gebruikers/{$target->id}", [
-            'name' => $target->name, 'email' => $target->email, 'functions' => 'O3101D DC',
-        ])->assertRedirect();
+        $this->actingAs($local)->put("/organisatie/gebruikers/{$target->id}", $this->team([
+            'name' => $target->name, 'email' => $target->email,
+        ]))->assertRedirect();
         $target->refresh();
         $this->assertFalse($target->is_admin, 'an unchecked box removes the mark');
-        $this->assertSame('O3101D', $target->functionLinks()->firstOrFail()->group_number);
+        $this->assertSame('O3100D', $target->group_number);
 
-        $this->actingAs($local)->put("/organisatie/gebruikers/{$target->id}", [
+        $this->actingAs($local)->put("/organisatie/gebruikers/{$target->id}", $this->team([
             'name' => $target->name, 'email' => $target->email, 'is_admin' => '1',
-        ])->assertRedirect();
+        ]))->assertRedirect();
         $this->assertTrue($target->fresh()->is_admin);
 
         $this->actingAs($local)->delete("/organisatie/gebruikers/{$target->id}")->assertRedirect('/organisatie/gebruikers');
@@ -239,42 +247,51 @@ o3000p Grl',
         $other = User::factory()->local()->create();
 
         $this->actingAs($local)->get("/organisatie/gebruikers/{$other->id}/edit")->assertForbidden();
-        $this->actingAs($local)->put("/organisatie/gebruikers/{$other->id}", ['name' => 'X', 'email' => $other->email])->assertForbidden();
+        $this->actingAs($local)->put("/organisatie/gebruikers/{$other->id}", $this->team(['email' => $other->email]))->assertForbidden();
         $this->actingAs($local)->delete("/organisatie/gebruikers/{$other->id}")->assertForbidden();
         $this->assertModelExists($other);
     }
 
-    public function test_index_lists_links_and_admin_marks_and_hides_actions_it_may_not_use(): void
+    public function test_index_lists_teams_only_with_their_group_and_codes(): void
     {
         $actor = User::factory()->admin()->create(['name' => 'Actor Admin']);
-        $plain = User::factory()->create(['name' => 'Gewone Leiding']);
-        $plain->functionLinks()->create(['group_number' => 'O3000P', 'function_code' => 'GRL']);
+        $plain = User::factory()->create(['name' => 'Gewone Leiding', 'group_number' => 'O3100D']);
+        $plain->functionLinks()->create(['function_code' => 'DC']);
         $protected = User::factory()->admin()->create(['name' => 'Andere Beheerder']);
+        $unlinked = User::factory()->create(['name' => 'Nog Niet Gekoppeld']);
         $local = User::factory()->local()->create(['name' => 'Noodbeheerder']);
 
         $response = $this->actingAs($actor)->get('/organisatie/gebruikers')->assertOk();
-        $response->assertSee('O3000P GRL')->assertSee('Beheerder')
+        $response->assertSee('Gewone Leiding')->assertSee('O3100D')->assertSee('>DC<', false)
+            ->assertSee('Andere Beheerder')->assertSee('Beheerder')
+            ->assertSee('Nog geen groep gekoppeld')
+            ->assertDontSee('Noodbeheerder')
             ->assertSee("/organisatie/gebruikers/{$plain->id}/edit", false)
-            ->assertSee("/organisatie/gebruikers/{$plain->id}", false)
+            ->assertSee('action="'.route('gebruikers.destroy', $plain).'"', false)
             ->assertDontSee("/organisatie/gebruikers/{$protected->id}/edit", false)
-            ->assertDontSee("/organisatie/gebruikers/{$local->id}/edit", false)
-            ->assertDontSee("/organisatie/gebruikers/{$actor->id}/edit", false)
+            ->assertDontSee('action="'.route('gebruikers.destroy', $protected).'"', false)
+            ->assertDontSee("/organisatie/gebruikers/{$local->id}", false)
             ->assertDontSee('wachtwoord-reset', false);
     }
 
-    public function test_create_form_shows_the_function_hint(): void
+    public function test_the_form_has_a_group_number_and_a_chip_input_for_codes(): void
     {
         $admin = User::factory()->admin()->create();
+        $team = $this->teamAccount('O3100D', 'DC', 'ADC');
 
-        $this->actingAs($admin)->get('/organisatie/gebruikers/create')
-            ->assertOk()->assertSee('Eén regel per functie: groepsnummer en functiecode, bv. O3000P GRL.');
+        $this->actingAs($admin)->get("/organisatie/gebruikers/{$team->id}/edit")
+            ->assertOk()
+            ->assertSee('name="group_number" value="O3100D"', false)
+            ->assertSee('name="functions" value="ADC DC"', false)
+            ->assertSee('data-chip-input', false)
+            ->assertSee('js/chip-input.js', false)
+            ->assertSee('Typ een functiecode, bv. GRL, en druk op Enter.');
     }
 
     public function test_function_links_cascade_when_the_account_is_deleted(): void
     {
         $admin = User::factory()->admin()->create();
-        $user = User::factory()->create();
-        $user->functionLinks()->create(['group_number' => 'O3000P', 'function_code' => 'GRL']);
+        $user = $this->teamAccount('O3000P', 'GRL');
 
         $this->actingAs($admin)->delete("/organisatie/gebruikers/{$user->id}");
 

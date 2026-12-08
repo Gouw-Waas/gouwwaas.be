@@ -21,8 +21,8 @@ class ScoutsLoginTest extends TestCase
 
     private function teamAccount(string $name, string $function = 'GROEPSLEIDER', string $group = 'O3000P'): User
     {
-        $user = User::factory()->create(['name' => $name]);
-        $user->functionLinks()->create(['group_number' => $group, 'function_code' => $function]);
+        $user = User::factory()->create(['name' => $name, 'group_number' => $group]);
+        $user->functionLinks()->create(['function_code' => $function]);
 
         return $user;
     }

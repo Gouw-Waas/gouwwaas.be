@@ -21,7 +21,8 @@ class UserController extends Controller
         Gate::authorize('viewAny', User::class);
 
         return view('organisatie.gebruikers.index', [
-            'users' => User::with('functionLinks')->orderBy('name')->get(),
+            // Fallback admins are managed on the server only, so they are not listed here.
+            'users' => User::with('functionLinks')->where('kind', User::KIND_TEAM)->orderBy('name')->get(),
         ]);
     }
 
@@ -36,11 +37,11 @@ class UserController extends Controller
     {
         Gate::authorize('create', User::class);
 
-        $validated = $request->validate($this->rules());
+        $validated = $request->validate($this->rules(), $this->messages());
         $links = $this->functionLinks((string) $request->input('functions'));
 
         $user = DB::transaction(function () use ($request, $validated, $links) {
-            $user = User::create([...Arr::only($validated, ['name', 'email']), 'password' => Str::random(64)]);
+            $user = User::create([...$this->accountFields($validated), 'password' => Str::random(64)]);
             $user->forceFill(['kind' => User::KIND_TEAM, 'is_admin' => $this->wantsAdmin($request)])->save();
             $user->functionLinks()->createMany($links);
 
@@ -61,11 +62,11 @@ class UserController extends Controller
     {
         Gate::authorize('update', $gebruiker);
 
-        $validated = $request->validate($this->rules($gebruiker));
+        $validated = $request->validate($this->rules($gebruiker), $this->messages());
         $links = $this->functionLinks((string) $request->input('functions'));
 
         DB::transaction(function () use ($request, $gebruiker, $validated, $links) {
-            $gebruiker->update(Arr::only($validated, ['name', 'email']));
+            $gebruiker->update($this->accountFields($validated));
             if ($request->user()->can('markAdmin', User::class)) {
                 $gebruiker->forceFill(['is_admin' => $request->boolean('is_admin')])->save();
             }
@@ -96,27 +97,33 @@ class UserController extends Controller
     }
 
     /**
-     * Parse the textarea (one "GROUPNUMBER functiecode" per line) into unique links, group and
-     * code in capitals;
-     * null when a line is not of that form.
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function accountFields(array $validated): array
+    {
+        return [
+            ...Arr::only($validated, ['name', 'email']),
+            'group_number' => strtoupper($validated['group_number']),
+        ];
+    }
+
+    /**
+     * Parse the function codes (separated by spaces, commas or new lines; the form's chip input
+     * sends one per line) into unique links, in capitals; null when a code is too long.
      *
-     * @return list<array{group_number: string, function_code: string}>|null
+     * @return list<array{function_code: string}>|null
      */
     private function functionLinks(string $text): ?array
     {
         $links = [];
 
-        foreach (preg_split('/\R/', $text) as $line) {
-            $line = trim($line);
-            if ($line === '') {
-                continue;
-            }
-            if (! preg_match('/^([A-Za-z0-9]{6})\s+(\S{1,100})$/', $line, $match)) {
+        foreach (preg_split('/[\s,]+/', $text, flags: PREG_SPLIT_NO_EMPTY) ?: [] as $code) {
+            if (mb_strlen($code) > 100) {
                 return null;
             }
-            $group = strtoupper($match[1]);
-            $code = strtoupper($match[2]);
-            $links["{$group} {$code}"] = ['group_number' => $group, 'function_code' => $code];
+            $code = strtoupper($code);
+            $links[$code] = ['function_code' => $code];
         }
 
         return array_values($links);
@@ -130,11 +137,23 @@ class UserController extends Controller
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)->ignore($user)],
+            'group_number' => ['required', 'string', 'regex:/^[A-Za-z0-9]{6}$/'],
             'functions' => ['bail', 'nullable', 'string', function (string $attribute, mixed $value, Closure $fail) {
                 if ($this->functionLinks($value) === null) {
-                    $fail('Elke regel is een groepsnummer en een functiecode, bv. O3000P GRL.');
+                    $fail('Een functiecode is een korte code zonder spaties, bv. GRL.');
                 }
             }],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function messages(): array
+    {
+        return [
+            'group_number.required' => 'Vul het groepsnummer van dit team in.',
+            'group_number.regex' => 'Een groepsnummer bestaat uit 6 letters en cijfers, bv. O3100D.',
         ];
     }
 }

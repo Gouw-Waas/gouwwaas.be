@@ -7,9 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A group/function combination whose holders may log into a team account.
+ * A function code (within the team account's group) whose holders may log into the account.
  */
-#[Fillable(['group_number', 'function_code'])]
+#[Fillable(['function_code'])]
 class AccountFunction extends Model
 {
     /** @return BelongsTo<User, $this> */

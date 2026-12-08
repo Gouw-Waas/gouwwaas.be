@@ -1730,6 +1730,78 @@ select:focus {
 
 [aria-invalid=true] { border-color: var(--red) !important; }
 
+/* Short codes (group number, function codes) are shown and typed in capitals. */
+.input-code { text-transform: uppercase; }
+
+/* Chip input (public/js/chip-input.js): the codes as chips, followed by a text box,
+   all in one box that looks like a text field. */
+.chip-input {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-height: 48px;
+    padding: 6px 8px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+    cursor: text;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.chip-input:focus-within {
+    border-color: var(--olive);
+    box-shadow: 0 0 0 4px rgba(204, 204, 51, .35);
+}
+
+.chip-input.is-invalid { border-color: var(--red); }
+
+.chip-list { display: contents; list-style: none; margin: 0; padding: 0; }
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px 4px 2px 12px;
+    border-radius: 999px;
+    background: var(--lime-light);
+    color: var(--olive);
+    font-size: .875rem;
+    font-weight: 800;
+}
+
+.chip-static { padding-right: 12px; }
+
+.chip-remove {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 1.125rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.chip-remove:hover { background: rgba(0, 0, 0, .08); }
+
+.chip-input input.chip-typing {
+    flex: 1;
+    width: auto;
+    min-width: 8ch;
+    min-height: 32px;
+    padding: 4px 6px;
+    border: 0;
+    box-shadow: none;
+    text-transform: uppercase;
+}
+
+.chip-input input.chip-typing:focus { box-shadow: none; }
+
 .required { color: var(--red); }
 
 .form-grid {

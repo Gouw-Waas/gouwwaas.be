@@ -35,9 +35,19 @@
                 </div>
 
                 <div class="field">
+                    <label for="group_number">Groepsnummer</label>
+                    <input id="group_number" type="text" name="group_number" value="{{ old('group_number', $user->group_number) }}" required maxlength="6" autocomplete="off" spellcheck="false" class="input-code" aria-describedby="group_number-hint @error('group_number') group_number-error @enderror" @error('group_number') aria-invalid="true" @enderror>
+                    <p class="muted small" id="group_number-hint">De groep of het district in de Groepsadmin waar dit team bij hoort, bv. O3000P voor de gouw.</p>
+                    @error('group_number')
+                        <p class="error" id="group_number-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                {{-- A plain text field (codes separated by spaces); public/js/chip-input.js turns it into chips. --}}
+                <div class="field">
                     <label for="functions">Functies</label>
-                    <textarea id="functions" name="functions" rows="5" aria-describedby="functions-hint @error('functions') functions-error @enderror" @error('functions') aria-invalid="true" @enderror>{{ old('functions', $user->functionLinks->map(fn ($link) => "{$link->group_number} {$link->function_code}")->implode("\n")) }}</textarea>
-                    <p class="muted small" id="functions-hint">Wie een van deze functies heeft, kan inloggen op dit account. Eén regel per functie: groepsnummer en functiecode, bv. O3000P GRL.</p>
+                    <input id="functions" type="text" name="functions" value="{{ old('functions', $user->functionLinks->pluck('function_code')->sort()->implode(' ')) }}" autocomplete="off" spellcheck="false" class="input-code" data-chip-input aria-describedby="functions-hint @error('functions') functions-error @enderror" @error('functions') aria-invalid="true" @enderror>
+                    <p class="muted small" id="functions-hint">Wie in deze groep een van deze functies heeft, kan inloggen op dit team. Typ een functiecode, bv. GRL, en druk op Enter.</p>
                     @error('functions')
                         <p class="error" id="functions-error">{{ $message }}</p>
                     @enderror
@@ -56,4 +66,6 @@
             </form>
         </div>
     </section>
+
+    <script src="{{ asset('js/chip-input.js') }}?v={{ filemtime(public_path('js/chip-input.js')) }}"></script>
 @endsection

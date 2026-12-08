@@ -95,17 +95,19 @@ The site is in Dutch (`APP_LOCALE=nl`).
 
 **Users and admins.** Members log in with their scouts account (*Groepsadmin login*, via
 the scouts Keycloak, client `O3000P`). Such a login only works for a **team account**
-(`users.kind = team`: a district, the gouw, ...) that has a **function link**: a group
-number plus a function code, e.g. `O3000P GRL`, set by an admin on the user screen. A
-member who holds a linked function in the Groepsadmin gets that account (and can switch
-if several match). Nothing about the member is stored in the database: name and check time
+(`users.kind = team`: a district, the gouw, ...). A team belongs to one **group**
+(`users.group_number`, e.g. `O3100D`) and lists **function codes** within that group (e.g.
+`DC`, `ADC`), set by an admin under Organisatie → Gebruikers/Teams. A member who holds one of
+those functions in that group in the Groepsadmin gets that account (and can switch if
+several match). Nothing about the member is stored in the database: name and check time
 live in the session, which is re-checked against the Groepsadmin every 8 hours
 (`MEMBER_ACCESS_MAX_AGE`, in minutes, default 480). Team accounts have no password.
 
 **Fallback admins** (`users.kind = local`) log in with e-mail and password. They exist only
 on the server, created with `php artisan user:create "Name" email` (not through the
-website); they manage the team accounts and their function links. Admins
-(`users.is_admin`) manage the other users; the flag cannot be set through the website.
+website) and are not listed on the Gebruikers/Teams screen. Any admin (`users.is_admin`)
+manages the non-admin teams there; only a fallback admin can mark a team as admin or change
+an admin team.
 "Wachtwoord resetten" on a password account makes the current password unusable, logs the
 user out everywhere and e-mails a reset link. Reset links are valid for 24 hours.
 

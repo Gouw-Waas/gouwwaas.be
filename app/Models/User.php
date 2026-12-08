@@ -14,7 +14,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 
 // is_admin and kind are deliberately not fillable: they can't be set through any form.
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'group_number'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
