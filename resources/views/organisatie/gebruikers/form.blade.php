@@ -37,7 +37,7 @@
                 <div class="field">
                     <label for="functions">Functies</label>
                     <textarea id="functions" name="functions" rows="5" aria-describedby="functions-hint @error('functions') functions-error @enderror" @error('functions') aria-invalid="true" @enderror>{{ old('functions', $user->functionLinks->map(fn ($link) => "{$link->group_number} {$link->function_code}")->implode("\n")) }}</textarea>
-                    <p class="muted small" id="functions-hint">Wie een van deze functies heeft, kan inloggen op dit account. Eén regel per functie: groepsnummer en functiecode, bv. O3000P GRL.</p>
+                    <p class="muted small" id="functions-hint">Wie een van deze functies heeft, kan inloggen op dit account. EÃ©n regel per functie: groepsnummer en functiecode, bv. O3000P GRL.</p>
                     @error('functions')
                         <p class="error" id="functions-error">{{ $message }}</p>
                     @enderror

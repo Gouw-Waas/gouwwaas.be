@@ -219,6 +219,14 @@ class AdminUsersTest extends TestCase
             ->assertDontSee('wachtwoord-reset', false);
     }
 
+    public function test_create_form_shows_the_function_hint(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->get('/organisatie/gebruikers/create')
+            ->assertOk()->assertSee('Eén regel per functie: groepsnummer en functiecode, bv. O3000P GRL.');
+    }
+
     public function test_function_links_cascade_when_the_account_is_deleted(): void
     {
         $admin = User::factory()->admin()->create();
