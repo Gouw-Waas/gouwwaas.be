@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\District;
 use App\Models\Role;
 use App\Models\ScoutGroup;
+use App\Support\DistrictBoundaries;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -30,12 +31,13 @@ class DistrictController extends Controller
         ]);
 
         // What the map script needs; the sidebar panels themselves are rendered in the view.
+        $boundaries = DistrictBoundaries::all();
         $mapData = [
             'districts' => $districts->map(fn (array $d) => [
                 'key' => $d['key'],
                 'name' => $d['name'],
                 'color' => $d['color'],
-                'boundary' => $d['boundary'],
+                'boundary' => $boundaries[$d['key']] ?? null,
             ])->values(),
             'groups' => $districts->flatMap(fn (array $d) => $d['groups'])
                 ->filter->hasLocation()

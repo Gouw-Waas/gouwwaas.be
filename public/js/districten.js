@@ -3,7 +3,7 @@
  *
  * - One marker per scouting group, in its district's colour. Groups with Akabe get an
  *   extra ring around it: solid for an Akabegroep, dashed for an Akabetak.
- * - District outlines from config/gouw.php (boundary), when they are filled in.
+ * - District outlines (resources/geo/district-borders.geojson, via the server).
  * - Clicking a marker, outline or any [data-select] link shows that panel in the
  *   sidebar. The panels themselves are rendered by the server.
  * - The selection is kept in the address (#groep-o3101g, #district-klaas, #akabe), so it can be shared.
@@ -43,7 +43,7 @@
     map.on('click focus', () => map.scrollWheelZoom.enable());
     mapElement.addEventListener('mouseleave', () => map.scrollWheelZoom.disable());
 
-    // District outlines (once they exist in the config).
+    // District outlines (districts without one in the GeoJSON file are skipped).
     const outlines = new Map();
     data.districts.filter((d) => d.boundary).forEach((d) => {
         const outline = L.polygon(d.boundary, {

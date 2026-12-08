@@ -52,15 +52,21 @@ return [
     | The scouting groups themselves are in the database (scout_groups table),
     | managed by admins on /districten.
     |
-    | boundary: the district outline on the map, as a list of [latitude, longitude]
-    | points (or a list of such lists for a district in several parts). null = no
-    | outline yet; the district is then only reachable through the legend and list.
+    | The district outlines come from the file under 'boundaries' below.
     */
     'districts' => [
-        'klaas' => ['name' => 'Klaas', 'color' => '#e0761a', 'boundary' => null],
-        'lelie' => ['name' => 'Lelie', 'color' => '#5c6a12', 'boundary' => null],
-        'durme' => ['name' => 'Durme', 'color' => '#1f7a8c', 'boundary' => null],
-        'land-van-aymon' => ['name' => 'Land van Aymon', 'color' => '#b23a48', 'boundary' => null],
+        'klaas' => ['name' => 'Klaas', 'color' => '#e0761a'],
+        'lelie' => ['name' => 'Lelie', 'color' => '#5c6a12'],
+        'durme' => ['name' => 'Durme', 'color' => '#1f7a8c'],
+        'land-van-aymon' => ['name' => 'Land van Aymon', 'color' => '#b23a48'],
     ],
+
+    /*
+    | The district outlines on the map: GeoJSON in WGS84 (longitude, latitude), one
+    | feature per district with the district's name in the "District" property
+    | (App\Support\DistrictBoundaries). A district without a feature gets no outline;
+    | it is then only reachable through the legend and list.
+    */
+    'boundaries' => resource_path('geo/district-borders.geojson'),
 
 ];

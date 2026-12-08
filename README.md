@@ -286,8 +286,8 @@ all goes well (what it archived goes to the log), so the cron e-mail only arrive
 something fails. The deploy path is `~/gouwwaas` (`public_html` points to
 `~/gouwwaas/current/public`).
 
-**Districts and groups.** The four districts (name, map colour, outline) are in
-`config/gouw.php`. The scouting groups are in the database (`scout_groups`): name, group
+**Districts and groups.** The four districts (name, map colour) are in
+`config/gouw.php`; their outlines in `resources/geo/district-borders.geojson`. The scouting groups are in the database (`scout_groups`): name, group
 number (e.g. O3101G), type (gemengd, scouts, gidsen, zeescouts), meeting place address,
 location, website and logo. Admins add, edit and remove them on `/districten`, and set a
 logo per district there too ("Logo wijzigen" in the district panel; stored in the
@@ -301,9 +301,12 @@ The map uses [Leaflet](https://leafletjs.com) 1.9.4 (in `public/vendor/leaflet`,
 licence) with the grey base map of Digitaal Vlaanderen (GRB), and `public/js/districten.js`.
 Clicking a group or district opens it in the sidebar; links such as
 `/districten#groep-o3101g` or `/districten#district-klaas` open one directly. A district
-panel shows its districtsploeg from `/wie-is-wie`. District outlines appear as soon as
-`boundary` is filled in for a district in `config/gouw.php` (a list of
-`[latitude, longitude]` points). Groups without a location are listed but not on the map.
+panel shows its districtsploeg from `/wie-is-wie`. The district outlines come from
+`resources/geo/district-borders.geojson` (WGS84, one feature per district, matched on its
+`District` property = the district name). To change them, replace that file: the server
+simplifies the shapes to about 2 m (the full file would make the page ten times heavier)
+and caches the result until the file changes. Groups without a location are listed but
+not on the map.
 
 Styling lives in `public/css/app.css` (no build step required). Colours come from
 the Gouw Waas emblem (`public/images/logo-*.webp`) and the Scouts en Gidsen
