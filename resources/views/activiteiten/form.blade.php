@@ -143,6 +143,8 @@
                             <p class="error" id="training_hours-error">{{ $message }}</p>
                         @enderror
                     </div>
+
+                    @include('attesten._details-fields', ['selectedGroup' => old('organiser_group_id', $activity->organiser_group_id), 'selectedLead' => old('training_lead', $activity->training_lead), 'requiredHint' => 'Nodig bij vormingsuren: staat op het attest.'])
                 </div>
             </div>
 

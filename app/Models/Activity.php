@@ -22,8 +22,10 @@ use Illuminate\Support\Str;
  * @property Carbon|null $ends_at
  * @property Carbon $registration_deadline
  * @property string|null $image_path
+ * @property int|null $organiser_group_id
+ * @property string|null $training_lead
  */
-#[Fillable(['title', 'description', 'location', 'starts_at', 'ends_at', 'registration_deadline', 'price_cents', 'capacity', 'training_hours'])]
+#[Fillable(['title', 'description', 'location', 'starts_at', 'ends_at', 'registration_deadline', 'price_cents', 'capacity', 'training_hours', 'organiser_group_id', 'training_lead'])]
 class Activity extends Model
 {
     /** @use HasFactory<ActivityFactory> */
@@ -105,6 +107,16 @@ class Activity extends Model
         if ($this->image_path) {
             Storage::disk(self::IMAGE_DISK)->delete($this->image_path);
         }
+    }
+
+    /**
+     * The group responsible for the activity ("Verantwoordelijke organisator" on the certificate).
+     *
+     * @return BelongsTo<ScoutGroup, $this>
+     */
+    public function organiserGroup(): BelongsTo
+    {
+        return $this->belongsTo(ScoutGroup::class, 'organiser_group_id');
     }
 
     /** @return BelongsTo<User, $this> */
@@ -266,6 +278,42 @@ class Activity extends Model
     public function hasCertificates(): bool
     {
         return $this->training_hours !== null;
+    }
+
+    /**
+     * Who can be "Vormingsverantwoordelijke" on a certificate: the gouw or one of its districts.
+     *
+     * @return array<string, string> key => label ("Gouw Waas", "District Lelie", …)
+     */
+    public static function trainingLeads(): array
+    {
+        return ['gouw' => Organisation::current()->name]
+            + array_map(fn (array $district) => 'District '.$district['name'], ScoutGroup::districts());
+    }
+
+    public function trainingLeadLabel(): ?string
+    {
+        return self::trainingLeads()[$this->training_lead] ?? null;
+    }
+
+    /**
+     * What a certificate needs besides the vormingsuren: the responsible group and the training lead.
+     */
+    public function hasCertificateDetails(): bool
+    {
+        return $this->organiserGroup !== null && $this->trainingLeadLabel() !== null;
+    }
+
+    /**
+     * Nights between the first and the last day (an activity is one single period).
+     */
+    public function nights(): int
+    {
+        if (! $this->ends_at) {
+            return 0;
+        }
+
+        return max(0, (int) $this->starts_at->copy()->startOfDay()->diffInDays($this->ends_at->copy()->startOfDay()));
     }
 
     /**

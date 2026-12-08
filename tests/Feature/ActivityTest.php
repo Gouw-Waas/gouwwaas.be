@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Activity;
+use App\Models\ScoutGroup;
 use App\Models\User;
 use App\Payments\PaymentGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -150,14 +151,23 @@ class ActivityTest extends TestCase
     public function test_vormingsuren_are_optional_and_accept_half_hours(): void
     {
         $user = User::factory()->create();
+        $group = ScoutGroup::create([
+            'district' => 'durme', 'number' => 'T9902X', 'name' => 'Scouts Testdorp', 'type' => 'gemengd',
+            'street' => 'Markt 1', 'postal_code' => '9160', 'city' => 'Testdorp',
+        ]);
+        $details = ['organiser_group_id' => $group->id, 'training_lead' => 'durme'];
 
-        $this->actingAs($user)->post('/activiteiten', $this->payload(['title' => 'Cursus', 'training_hours' => '7,5']));
+        $this->actingAs($user)->get('/activiteiten/nieuw')->assertOk()->assertSee('Scouts Testdorp')->assertSee('District Durme');
+
+        $this->actingAs($user)->post('/activiteiten', $this->payload(['title' => 'Cursus', 'training_hours' => '7,5'] + $details));
         $activity = Activity::where('title', 'Cursus')->firstOrFail();
         $this->assertEquals(7.5, $activity->training_hours);
         $this->assertSame('7,5', $activity->trainingHoursLabel());
         $this->assertTrue($activity->hasCertificates());
+        $this->assertTrue($activity->hasCertificateDetails());
+        $this->assertSame('District Durme', $activity->trainingLeadLabel());
 
-        $this->actingAs($user)->post('/activiteiten', $this->payload(['title' => 'Dag', 'training_hours' => '8']));
+        $this->actingAs($user)->post('/activiteiten', $this->payload(['title' => 'Dag', 'training_hours' => '8'] + $details));
         $this->assertSame('8', Activity::where('title', 'Dag')->firstOrFail()->trainingHoursLabel());
 
         $this->actingAs($user)->post('/activiteiten', $this->payload(['title' => 'Feest', 'training_hours' => '']));
@@ -174,6 +184,18 @@ class ActivityTest extends TestCase
                 ->post('/activiteiten', $this->payload(['training_hours' => $value]))
                 ->assertSessionHasErrors(['training_hours' => 'Vul een aantal uren in, bv. 3 of 7,5.']);
         }
+
+        $this->assertSame(0, Activity::count());
+    }
+
+    public function test_vormingsuren_need_a_group_and_training_lead(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->post('/activiteiten', $this->payload(['training_hours' => '3']))
+            ->assertSessionHasErrors([
+                'organiser_group_id' => 'Kies de verantwoordelijke groep: die staat op het attest.',
+                'training_lead' => 'Kies de vormingsverantwoordelijke: die staat op het attest.',
+            ]);
 
         $this->assertSame(0, Activity::count());
     }

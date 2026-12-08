@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Certificates\CertificateId;
 use App\Certificates\CertificateRenderer;
 use App\Certificates\Stamp;
 use App\Models\Activity;
@@ -34,7 +35,7 @@ class CertificateTest extends TestCase
             'ends_at' => Carbon::parse('2026-12-13 17:00'),
             'registration_deadline' => Carbon::parse('2026-12-01 00:00'),
             'training_hours' => 7.5,
-        ]);
+        ] + $this->certificateDetails());
         $this->zoe = $this->activity->registrations()->create(['name' => 'Zoë Van Kerckhove-Ölçer', 'email' => 'zoe@example.com', 'answers' => []]);
         $this->zoe->forceFill(['present_at' => now()])->save();
     }
@@ -49,46 +50,78 @@ class CertificateTest extends TestCase
         return "/activiteiten/{$registration->activity->slug}/inschrijvingen/{$registration->id}/attest.pdf";
     }
 
-    public function test_certificate_contains_organisation_activity_participant_and_signers(): void
+    private function text(Registration $registration): string
     {
-        $html = $this->renderer()->html($this->zoe);
-
-        foreach ([
-            'Gouw Waas – Scouts en Gidsen Vlaanderen', 'Apostelstraat 5', '9100 Sint-Niklaas',
-            'Zoë Van Kerckhove-Ölçer', 'Animatorcursus', 'van 12 december 2026 tot 13 december 2026',
-            '7,5 vormingsuren', 'An Peeters', 'Bert Claes', 'data:image/png;base64,',
-        ] as $text) {
-            $this->assertStringContainsString($text, $html);
-        }
-        $this->assertLessThan(strpos($html, 'Bert Claes'), strpos($html, 'An Peeters'));
+        return preg_replace('/\s+/', ' ', strip_tags(str_replace('<', ' <', $this->renderer()->html($registration))));
     }
 
-    public function test_organiser_line_only_when_given(): void
+    public function test_certificate_has_every_row_of_the_jeugdwerk_form(): void
     {
-        $this->assertStringNotContainsString('georganiseerd door', $this->renderer()->html($this->zoe));
-        $this->assertStringContainsString(
-            'georganiseerd door Scouts Sint-Niklaas, te Gouwhuis Karree',
-            preg_replace('/\s+/', ' ', strip_tags($this->renderer()->html($this->zoe, 'Scouts Sint-Niklaas'))),
-        );
+        $text = $this->text($this->zoe);
+
+        $this->assertStringContainsString('Bewijs van deelname aan vorming in het jeugdwerk', $text);
+        $this->assertMatchesRegularExpression('/Unieke ID: SG[2-9A-HJ-NP-Z]{6}V/', $text);
+        foreach ([
+            'Organisatie Scouts en Gidsen Vlaanderen VZW',
+            'Adres Wilrijkstraat 45 – 2140 Antwerpen',
+            'Naam van vormingsevenement Animatorcursus',
+            'Verantwoordelijke organisator Scouts Testdorp',
+            'Aantal uren vorming 7,5 uren',
+            'Aantal overnachtingen 1',
+            'Vormingsverantwoordelijke District Lelie',
+            'Datum evenement 2026-12-12 tot 2026-12-13',
+            'Naam deelnemer Zoë Van Kerckhove-Ölçer',
+            'E-mailadres deelnemer zoe@example.com',
+            'Kostprijs betaald door deelnemer € 0,00',
+            'De organisatie en de deelnemer bevestigen',
+            'Stempel organisatie',
+            'Handtekening deelnemer',
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $text);
+        }
+        // No location and no signers anymore.
+        $this->assertStringNotContainsString('Gouwhuis Karree', $text);
+        $this->assertStringContainsString('data:image/png;base64,', $this->renderer()->html($this->zoe));
+    }
+
+    public function test_gouw_as_training_lead_and_one_hour(): void
+    {
+        $this->activity->update(['training_lead' => 'gouw', 'training_hours' => 1]);
+
+        $text = $this->text($this->zoe->fresh());
+        $this->assertStringContainsString('Vormingsverantwoordelijke Gouw Waas', $text);
+        $this->assertStringContainsString('Aantal uren vorming 1 uur', $text);
     }
 
     public function test_certificate_states_the_price_paid(): void
     {
-        $text = fn (Registration $registration) => preg_replace('/\s+/', ' ', strip_tags($this->renderer()->html($registration)));
-
-        $this->assertStringContainsString('De deelname was gratis.', $text($this->zoe->fresh()));
-
         $this->zoe->forceFill(['amount_cents' => 1250])->save();
-        $this->assertStringContainsString('Het deelnamegeld bedroeg € 12,50.', $text($this->zoe->fresh()));
+        $this->assertStringContainsString('Kostprijs betaald door deelnemer € 12,50', $this->text($this->zoe->fresh()));
     }
 
-    public function test_single_day_reads_op(): void
+    public function test_single_day_has_one_date_and_no_nights(): void
     {
         $this->activity->update(['ends_at' => Carbon::parse('2026-12-12 17:00')]);
-        $this->assertStringContainsString('op 12 december 2026', $this->renderer()->html($this->zoe->fresh()));
+        $text = $this->text($this->zoe->fresh());
+        $this->assertStringContainsString('Datum evenement 2026-12-12 Deelnemer', $text);
+        $this->assertStringContainsString('Aantal overnachtingen 0', $text);
 
         $this->activity->update(['ends_at' => null]);
-        $this->assertStringContainsString('op 12 december 2026', $this->renderer()->html($this->zoe->fresh()));
+        $this->assertStringContainsString('Aantal overnachtingen 0', $this->text($this->zoe->fresh()));
+    }
+
+    public function test_id_is_the_same_when_made_again_and_changes_with_the_details(): void
+    {
+        $id = CertificateId::for($this->zoe);
+
+        $this->assertSame($id, CertificateId::for($this->zoe->fresh()));
+        $this->assertStringContainsString($id, $this->renderer()->html($this->zoe->fresh()));
+
+        $other = $this->activity->registrations()->create(['name' => 'Bram', 'email' => 'bram@example.com', 'answers' => []]);
+        $this->assertNotSame($id, CertificateId::for($other));
+
+        $this->activity->update(['training_hours' => 8]);
+        $this->assertNotSame($id, CertificateId::for($this->zoe->fresh()));
     }
 
     public function test_pdf_is_a_pdf(): void
@@ -118,13 +151,13 @@ class CertificateTest extends TestCase
         $this->activity->update(['training_hours' => null]);
         $this->actingAs($organiser)->get($this->url($this->zoe))->assertNotFound();
 
-        $paid = Activity::factory()->create(['user_id' => $organiser->id, 'price_cents' => 1000, 'training_hours' => 3]);
+        $paid = Activity::factory()->create(['user_id' => $organiser->id, 'price_cents' => 1000, 'training_hours' => 3] + $this->certificateDetails());
         $joris = $paid->registrations()->create(['name' => 'Joris', 'email' => 'joris@example.com', 'answers' => [], 'amount_cents' => 1000]);
         $joris->forceFill(['payment_status' => 'expired', 'present_at' => now()])->save();
         $this->actingAs($organiser)->get($this->url($joris))->assertNotFound();
     }
 
-    public function test_missing_stamp_or_commissaris_redirects_with_message(): void
+    public function test_missing_stamp_or_details_redirects_with_message(): void
     {
         $organiser = $this->activity->user;
 
@@ -134,8 +167,10 @@ class CertificateTest extends TestCase
             ->assertSessionHasErrors(['certificate' => 'Er is nog geen stempel opgeladen. Een beheerder kan dat doen via Organisatie → Attest.']);
 
         Storage::disk(Stamp::DISK)->put(Stamp::PATH, base64_decode(self::PNG));
-        $this->commissaris->members()->get()->each->delete();
+        $this->activity->update(['training_lead' => null]);
         $this->actingAs($organiser)->from('/vorige')->get($this->url($this->zoe))
-            ->assertSessionHasErrors(['certificate' => 'Er staat nog geen gouwcommissaris op Wie is wie.']);
+            ->assertSessionHasErrors(['certificate' => 'Kies eerst de verantwoordelijke groep en de vormingsverantwoordelijke bij deze activiteit (Bewerken).']);
+        $this->actingAs($organiser)->get("/activiteiten/{$this->activity->slug}/inschrijvingen")
+            ->assertSee('Kies bij deze activiteit nog de verantwoordelijke groep');
     }
 }

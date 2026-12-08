@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Activity;
 use App\Models\ActivityField;
+use App\Models\ScoutGroup;
 use App\Payments\RegistrationCancellation;
 use App\Support\ActivityCalendar;
 use Illuminate\Http\RedirectResponse;
@@ -79,7 +80,7 @@ class ActivityController extends Controller
     {
         Gate::authorize('create', Activity::class);
 
-        return view('activiteiten.form', ['activity' => new Activity]);
+        return view('activiteiten.form', ['activity' => new Activity, 'groups' => ScoutGroup::byDistrict()]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -104,7 +105,7 @@ class ActivityController extends Controller
     {
         Gate::authorize('update', $activity);
 
-        return view('activiteiten.form', ['activity' => $activity->load('fields')->loadCount('registrations')]);
+        return view('activiteiten.form', ['activity' => $activity->load('fields')->loadCount('registrations'), 'groups' => ScoutGroup::byDistrict()]);
     }
 
     public function update(Request $request, Activity $activity): RedirectResponse
@@ -169,6 +170,9 @@ class ActivityController extends Controller
             'capacity' => ['nullable', 'integer', 'min:1', 'max:10000'],
             // Whole or half hours, more than 0.
             'training_hours' => ['nullable', 'regex:/^\d{1,2}([.,][05])?$/', 'not_regex:/^0+([.,]0)?$/'],
+            // On the certificate: needed once there are vormingsuren.
+            'organiser_group_id' => ['nullable', 'required_with:training_hours', 'integer', Rule::exists('scout_groups', 'id')],
+            'training_lead' => ['nullable', 'required_with:training_hours', Rule::in(array_keys(Activity::trainingLeads()))],
             // Usually made smaller in the browser before uploading (see the form).
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'remove_image' => ['nullable', 'boolean'],
@@ -184,6 +188,8 @@ class ActivityController extends Controller
             'price.regex' => 'Vul een bedrag in, bv. 12 of 12,50.',
             'training_hours.regex' => 'Vul een aantal uren in, bv. 3 of 7,5.',
             'training_hours.not_regex' => 'Vul een aantal uren in, bv. 3 of 7,5.',
+            'organiser_group_id.required_with' => 'Kies de verantwoordelijke groep: die staat op het attest.',
+            'training_lead.required_with' => 'Kies de vormingsverantwoordelijke: die staat op het attest.',
             'image.image' => 'Kies een afbeelding (jpg, png of webp).',
             'image.mimes' => 'Kies een afbeelding (jpg, png of webp).',
             'image.max' => 'De afbeelding mag maximaal 5 MB groot zijn.',
@@ -198,6 +204,8 @@ class ActivityController extends Controller
             'price' => 'prijs',
             'capacity' => 'maximum aantal deelnemers',
             'training_hours' => 'vormingsuren',
+            'organiser_group_id' => 'verantwoordelijke groep',
+            'training_lead' => 'vormingsverantwoordelijke',
             'image' => 'achtergrondafbeelding',
         ]);
 
@@ -220,6 +228,8 @@ class ActivityController extends Controller
             'price_cents' => (int) round(((float) str_replace(',', '.', $validated['price'] ?? '0')) * 100),
             'capacity' => filled($validated['capacity'] ?? null) ? (int) $validated['capacity'] : null,
             'training_hours' => filled($validated['training_hours'] ?? null) ? (float) str_replace(',', '.', $validated['training_hours']) : null,
+            'organiser_group_id' => filled($validated['organiser_group_id'] ?? null) ? (int) $validated['organiser_group_id'] : null,
+            'training_lead' => $validated['training_lead'] ?? null,
         ];
 
         return [$attributes, $validated['fields'] ?? []];

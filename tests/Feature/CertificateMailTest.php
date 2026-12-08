@@ -38,7 +38,7 @@ class CertificateMailTest extends TestCase
             'ends_at' => now()->subDay()->addHours(8),
             'registration_deadline' => now()->subWeek(),
             'training_hours' => 3,
-        ]);
+        ] + $this->certificateDetails());
 
         $add = function (string $name, string $email, string $status, bool $present) {
             $registration = $this->activity->registrations()
@@ -143,13 +143,13 @@ class CertificateMailTest extends TestCase
     {
         $this->app->bind(CertificateRenderer::class, fn () => new class extends CertificateRenderer
         {
-            public function pdf(Registration $registration, ?string $organiser = null): string
+            public function pdf(Registration $registration): string
             {
                 if ($registration->name === 'Lien') {
                     throw new RuntimeException('Mail server says no');
                 }
 
-                return parent::pdf($registration, $organiser);
+                return parent::pdf($registration);
             }
         });
 
@@ -166,13 +166,13 @@ class CertificateMailTest extends TestCase
         // A second click while this request is still busy: it claims Lien before this request gets to her.
         $this->app->bind(CertificateRenderer::class, fn () => new class extends CertificateRenderer
         {
-            public function pdf(Registration $registration, ?string $organiser = null): string
+            public function pdf(Registration $registration): string
             {
                 if ($registration->name === 'Jan') {
                     Registration::where('name', 'Lien')->update(['certificate_sent_at' => now()]);
                 }
 
-                return parent::pdf($registration, $organiser);
+                return parent::pdf($registration);
             }
         });
 
@@ -203,7 +203,7 @@ class CertificateMailTest extends TestCase
 
     public function test_certificate_selection_ignores_foreign_ids(): void
     {
-        $other = Activity::factory()->create(['user_id' => $this->activity->user_id, 'training_hours' => 2]);
+        $other = Activity::factory()->create(['user_id' => $this->activity->user_id, 'training_hours' => 2] + $this->certificateDetails());
         $stranger = $other->registrations()->create(['name' => 'Vreemde', 'email' => 'v@example.com', 'answers' => []]);
         $stranger->forceFill(['present_at' => now()])->save();
 

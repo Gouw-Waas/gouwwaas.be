@@ -27,6 +27,15 @@ return [
     'logo' => 'images/logo-600.png',
 
     /*
+    | The "Inrichtende organisatie" on participation certificates (the "Bewijs van deelname aan
+    | vorming in het jeugdwerk"): the national organisation, not the gouw.
+    */
+    'certificate' => [
+        'organisation' => 'Scouts en Gidsen Vlaanderen VZW',
+        'address' => 'Wilrijkstraat 45 – 2140 Antwerpen',
+    ],
+
+    /*
     | The three fixed functions of the gouwbureau: key => [title, default description].
     | Admins edit the description, people and contact details on /wie-is-wie;
     | the titles and the order come from here.

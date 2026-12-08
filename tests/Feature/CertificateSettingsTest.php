@@ -58,21 +58,18 @@ class CertificateSettingsTest extends TestCase
         $this->actingAs($this->admin)->put('/organisatie/attest', ['stamp' => $this->png(2100)])->assertSessionHasErrors(['stamp' => $message]);
     }
 
-    public function test_page_shows_signers_and_warns_when_missing(): void
+    public function test_page_shows_the_stamp_and_warns_when_missing(): void
     {
         $this->actingAs($this->admin)->get('/organisatie/attest')
             ->assertOk()
-            ->assertSee('An Peeters')
-            ->assertSee('Bert Claes')
-            ->assertSee('data:image/png;base64,', false);
+            ->assertSee('data:image/png;base64,', false)
+            ->assertDontSee('Ondertekend door');
 
         Stamp::delete();
-        $this->commissaris->members()->get()->each->delete();
 
         $this->actingAs($this->admin)->get('/organisatie/attest')
             ->assertOk()
-            ->assertSee('Er is nog geen stempel opgeladen.')
-            ->assertSee('Er staat nog geen gouwcommissaris op Wie is wie.');
+            ->assertSee('Er is nog geen stempel opgeladen.');
     }
 
     public function test_preview_is_a_pdf(): void
