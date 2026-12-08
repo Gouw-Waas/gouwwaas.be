@@ -134,7 +134,13 @@
                             <p class="error" id="capacity-error">{{ $message }}</p>
                         @enderror
                     </div>
+                </div>
+            </div>
 
+            <div class="card">
+                <h2>Vorming</h2>
+
+                <div class="form-grid">
                     <div class="field">
                         <label for="training_hours">Vormingsuren <span class="muted">(optioneel)</span></label>
                         <input id="training_hours" type="text" name="training_hours" inputmode="decimal" maxlength="4" placeholder="bv. 7,5" value="{{ old('training_hours', $activity->trainingHoursLabel()) }}" aria-describedby="training_hours-hint @error('training_hours') training_hours-error @enderror" @error('training_hours') aria-invalid="true" @enderror>
@@ -143,6 +149,8 @@
                             <p class="error" id="training_hours-error">{{ $message }}</p>
                         @enderror
                     </div>
+
+                    @include('attesten._details-fields', ['selectedGroup' => old('organiser_group_id', $activity->organiser_group_id), 'selectedLead' => old('training_lead', $activity->training_lead)])
                 </div>
             </div>
 

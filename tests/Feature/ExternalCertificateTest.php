@@ -39,11 +39,12 @@ class ExternalCertificateTest extends TestCase
     {
         return $this->actingAs(User::factory()->admin()->create())->post('/organisatie/extern-attest', $overrides + [
             'title' => 'Groepsleidingsweekend',
-            'location' => 'Lokeren',
+            'organiser_group_id' => $this->group->id,
+            'training_lead' => 'lelie',
             'starts_on' => '2026-11-20',
             'ends_on' => '2026-11-22',
             'training_hours' => '7,5',
-            'organiser' => 'Scouts Lokeren',
+            'price' => '55',
             'participants' => "An Peeters;an@example.com\nbert@example.com,Bert Claes",
         ]);
     }
@@ -51,7 +52,7 @@ class ExternalCertificateTest extends TestCase
     public function test_admin_sees_the_tab_others_do_not(): void
     {
         $this->actingAs(User::factory()->admin()->create())->get('/organisatie/extern-attest')
-            ->assertOk()->assertSee('Extern attest')->assertSee('Georganiseerd door');
+            ->assertOk()->assertSee('Extern attest')->assertSee('Verantwoordelijke groep')->assertSee('Scouts Testdorp')->assertSee('District Lelie');
 
         $this->actingAs(User::factory()->create())->get('/organisatie/extern-attest')->assertForbidden();
         $this->actingAs(User::factory()->create())->post('/organisatie/extern-attest')->assertForbidden();
@@ -75,52 +76,69 @@ class ExternalCertificateTest extends TestCase
         $this->assertNull(session()->getOldInput('participants'));
     }
 
-    public function test_certificate_names_organiser_dates_and_hours(): void
+    private function sentHtml(string $email = 'an@example.com'): string
     {
-        $this->send();
-
         $registration = null;
-        Mail::assertSent(CertificateMail::class, function (CertificateMail $mail) use (&$registration) {
-            $registration ??= $mail->hasTo('an@example.com') ? $mail->registration : null;
+        Mail::assertSent(CertificateMail::class, function (CertificateMail $mail) use (&$registration, $email) {
+            $registration ??= $mail->hasTo($email) ? $mail->registration : null;
 
             return true;
         });
         $this->assertInstanceOf(Registration::class, $registration);
 
-        $text = preg_replace('/\s+/', ' ', strip_tags(app(CertificateRenderer::class)->html($registration, 'Scouts Lokeren')));
-        foreach (['An Peeters', 'Groepsleidingsweekend, georganiseerd door Scouts Lokeren, te Lokeren', 'van 20 november 2026 tot 22 november 2026', '7,5 vormingsuren'] as $expected) {
-            $this->assertStringContainsString($expected, $text);
+        return preg_replace('/\s+/', ' ', strip_tags(str_replace('<', ' <', app(CertificateRenderer::class)->html($registration))));
+    }
+
+    public function test_certificate_names_organiser_lead_dates_hours_and_price(): void
+    {
+        $this->send();
+
+        foreach ([
+            'Naam van vormingsevenement Groepsleidingsweekend',
+            'Verantwoordelijke organisator Scouts Testdorp',
+            'Vormingsverantwoordelijke District Lelie',
+            'Aantal uren vorming 7,5 uren',
+            'Aantal overnachtingen 2',
+            'Datum evenement 2026-11-20 tot 2026-11-22',
+            'Naam deelnemer An Peeters',
+            'E-mailadres deelnemer an@example.com',
+            'Kostprijs betaald door deelnemer € 55,00',
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $this->sentHtml());
         }
     }
 
-    public function test_price_is_optional_and_on_the_certificate_when_given(): void
+    public function test_sending_again_gives_the_same_id(): void
     {
-        $html = function (): string {
-            $registration = null;
-            Mail::assertSent(CertificateMail::class, function (CertificateMail $mail) use (&$registration) {
-                $registration = $mail->registration;
-
-                return true;
-            });
-
-            return preg_replace('/\s+/', ' ', strip_tags(app(CertificateRenderer::class)->html($registration)));
-        };
-
         $this->send();
-        $this->assertStringNotContainsString('deelnamegeld', $html());
-        $this->assertStringNotContainsString('gratis', $html());
+        preg_match('/Unieke ID: (SG\w+V)/', $this->sentHtml(), $first);
 
         Mail::fake();
-        $this->send(['price' => '12,5']);
-        $this->assertStringContainsString('Het deelnamegeld bedroeg € 12,50.', $html());
+        $this->send();
+        preg_match('/Unieke ID: (SG\w+V)/', $this->sentHtml(), $second);
 
-        Mail::fake();
-        $this->send(['price' => '0']);
-        $this->assertStringContainsString('De deelname was gratis.', $html());
+        $this->assertNotEmpty($first);
+        $this->assertSame($first[1], $second[1]);
+    }
 
-        Mail::fake();
+    public function test_group_is_optional(): void
+    {
+        $this->send(['organiser_group_id' => ''])->assertSessionHasNoErrors();
+
+        $this->assertStringContainsString('Verantwoordelijke organisator District Lelie', $this->sentHtml());
+    }
+
+    public function test_lead_and_price_required_and_group_must_exist(): void
+    {
+        $this->send(['training_lead' => 'nergens', 'price' => ''])
+            ->assertSessionHasErrors(['training_lead', 'price']);
+        $this->send(['organiser_group_id' => 999999])->assertSessionHasErrors('organiser_group_id');
+
         $this->send(['price' => 'tien euro'])->assertSessionHasErrors('price');
         Mail::assertNothingSent();
+
+        $this->send(['price' => '0']);
+        $this->assertStringContainsString('Kostprijs betaald door deelnemer € 0,00', $this->sentHtml());
     }
 
     public function test_mail_shows_dates_without_midnight_times(): void
@@ -237,13 +255,13 @@ class ExternalCertificateTest extends TestCase
     {
         $this->app->bind(CertificateRenderer::class, fn () => new class extends CertificateRenderer
         {
-            public function pdf(Registration $registration, ?string $organiser = null): string
+            public function pdf(Registration $registration): string
             {
                 if ($registration->email === 'bert@example.com') {
                     throw new RuntimeException('Mail server says no to bert@example.com');
                 }
 
-                return parent::pdf($registration, $organiser);
+                return parent::pdf($registration);
             }
         });
         $log = Log::spy();

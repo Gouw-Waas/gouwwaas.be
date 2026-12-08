@@ -8,12 +8,14 @@ use App\Http\Controllers\Controller;
 use App\Mail\CertificateMail;
 use App\Models\Activity;
 use App\Models\Registration;
+use App\Models\ScoutGroup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
 
@@ -30,11 +32,11 @@ class ExternalCertificateController extends Controller
      */
     public const MAX_PARTICIPANTS = 100;
 
-    private const ACTIVITY_FIELDS = ['title', 'location', 'starts_on', 'ends_on', 'training_hours', 'price', 'organiser'];
+    private const ACTIVITY_FIELDS = ['title', 'organiser_group_id', 'training_lead', 'starts_on', 'ends_on', 'training_hours', 'price'];
 
     public function edit(CertificateRenderer $renderer): View
     {
-        return view('organisatie.extern-attest', ['problems' => $renderer->problems()]);
+        return view('organisatie.extern-attest', ['problems' => $renderer->problems(), 'groups' => ScoutGroup::byDistrict()]);
     }
 
     public function send(Request $request, CertificateRenderer $renderer): RedirectResponse
@@ -42,12 +44,12 @@ class ExternalCertificateController extends Controller
         $hoursMessage = 'Vul een aantal uren in, bv. 3 of 7,5.';
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'location' => ['required', 'string', 'max:255'],
+            'organiser_group_id' => ['nullable', 'integer', Rule::exists('scout_groups', 'id')],
+            'training_lead' => ['required', Rule::in(array_keys(Activity::trainingLeads()))],
             'starts_on' => ['required', 'date_format:Y-m-d'],
             'ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
             'training_hours' => ['required', 'regex:/^\d{1,2}([.,][05])?$/', 'not_regex:/^0+([.,]0)?$/'],
-            'price' => ['nullable', 'regex:/^\d{1,4}([.,]\d{1,2})?$/'],
-            'organiser' => ['nullable', 'string', 'max:255'],
+            'price' => ['required', 'regex:/^\d{1,4}([.,]\d{1,2})?$/'],
             'participants' => ['nullable', 'string'],
             'file' => ['nullable', 'file', 'mimes:csv,txt', 'max:1024'],
         ], [
@@ -57,12 +59,12 @@ class ExternalCertificateController extends Controller
             'ends_on.after_or_equal' => 'De einddatum kan niet voor de startdatum liggen.',
         ], [
             'title' => 'titel',
-            'location' => 'locatie',
+            'organiser_group_id' => 'verantwoordelijke groep',
+            'training_lead' => 'vormingsverantwoordelijke',
             'starts_on' => 'startdatum',
             'ends_on' => 'einddatum',
             'training_hours' => 'vormingsuren',
             'price' => 'deelnameprijs',
-            'organiser' => 'georganiseerd door',
             'participants' => 'deelnemers',
             'file' => 'bestand',
         ]);
@@ -100,14 +102,14 @@ class ExternalCertificateController extends Controller
 
         $activity = new Activity([
             'title' => $validated['title'],
-            'location' => $validated['location'],
             'starts_at' => $startsAt,
             'ends_at' => filled($validated['ends_on'] ?? null) ? Carbon::createFromFormat('Y-m-d', $validated['ends_on'])->startOfDay() : null,
             'training_hours' => (float) str_replace(',', '.', $validated['training_hours']),
+            'organiser_group_id' => filled($validated['organiser_group_id'] ?? null) ? (int) $validated['organiser_group_id'] : null,
+            'training_lead' => $validated['training_lead'],
         ]);
         $activity->slug = Str::slug($activity->title) ?: 'activiteit';
-        $organiser = filled($validated['organiser'] ?? null) ? $validated['organiser'] : null;
-        $priceCents = filled($validated['price'] ?? null) ? (int) round((float) str_replace(',', '.', $validated['price']) * 100) : null;
+        $priceCents = (int) round((float) str_replace(',', '.', $validated['price']) * 100);
 
         // Sent straight away (no queue worker in production): give large groups the time they need.
         set_time_limit(max(120, count($list->participants) * 2));
@@ -120,7 +122,7 @@ class ExternalCertificateController extends Controller
 
             try {
                 Mail::to($participant['email'], $participant['name'])
-                    ->send(new CertificateMail($registration, $renderer->pdf($registration, $organiser), $renderer->filename($registration)));
+                    ->send(new CertificateMail($registration, $renderer->pdf($registration), $renderer->filename($registration)));
                 $sent++;
             } catch (Throwable $e) {
                 // Only the type: the message can contain the address, and we keep nothing about participants.

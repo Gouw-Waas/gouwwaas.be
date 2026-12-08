@@ -69,8 +69,8 @@ class OrganisationTest extends TestCase
 
         $renderer = app(CertificateRenderer::class);
         $html = $renderer->html($renderer->sampleRegistration());
-        $this->assertStringContainsString('Gouw Test – Scouts en Gidsen Vlaanderen', $html);
-        $this->assertStringContainsString('Teststraat 1', $html);
+        // The gouw is on the certificate as training lead; the address is the national one.
+        $this->assertStringContainsString('<td>Gouw Test</td>', $html);
     }
 
     public function test_logo_upload_and_reset_to_default(): void

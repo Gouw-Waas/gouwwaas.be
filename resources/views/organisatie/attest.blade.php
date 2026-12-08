@@ -2,7 +2,7 @@
 
 @section('title', 'Attest')
 
-{{-- Organisatie → Attest: the stamp and signers on participation certificates (admins). --}}
+{{-- Organisatie → Attest: the stamp on participation certificates (admins). --}}
 @section('content')
     <section class="page-header">
         <div class="container">
@@ -26,7 +26,8 @@
         @endforeach
 
         <p class="lead">
-            Activiteiten met vormingsuren geven aanwezige deelnemers een deelnameattest (PDF). Hier beheer je wat erop staat; de naam en het adres van de organisatie komen uit <a href="{{ route('organisatie.edit') }}">Gegevens</a>.
+            Activiteiten met vormingsuren geven aanwezige deelnemers een bewijs van deelname aan vorming in het jeugdwerk (PDF), met Scouts en Gidsen Vlaanderen als inrichtende organisatie.
+            Hier beheer je de stempel; het logo komt uit <a href="{{ route('organisatie.edit') }}">Gegevens</a>. De deelnemer ondertekent het attest zelf.
         </p>
 
         <div class="card">
@@ -49,16 +50,5 @@
             </form>
         </div>
 
-        <div class="card">
-            <h2>Ondertekend door</h2>
-            @if ($signers->isNotEmpty())
-                <ul>
-                    @foreach ($signers as $signer)
-                        <li>{{ $signer }}</li>
-                    @endforeach
-                </ul>
-            @endif
-            <p class="hint">Iedereen met de functie Gouwcommissaris op <a href="{{ route('wie-is-wie') }}">Wie is wie</a>. Pas het daar aan.</p>
-        </div>
     </section>
 @endsection

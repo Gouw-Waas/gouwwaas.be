@@ -5,33 +5,21 @@ namespace App\Certificates;
 use App\Models\Activity;
 use App\Models\Organisation;
 use App\Models\Registration;
-use App\Models\Role;
-use App\Models\RoleMember;
+use App\Models\ScoutGroup;
 use App\Support\OrganisationLogo;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Participation certificates (attesten) as PDF: the organisation (Organisatie → Gegevens),
- * signed by every Gouwcommissaris on Wie is wie, with the stamp (see Stamp).
+ * Participation certificates as PDF, in the format of a "Bewijs van deelname aan vorming in het
+ * jeugdwerk": issued by Scouts en Gidsen Vlaanderen (config('gouw.certificate')), with the
+ * activity's training lead and (optional) responsible group, a unique ID (CertificateId), the stamp (see
+ * Stamp) and room for the participant's signature.
  */
 class CertificateRenderer
 {
-    /**
-     * Full names of the Gouwcommissaris(sen), in their order on Wie is wie.
-     *
-     * @return Collection<int, string>
-     */
-    public function signers(): Collection
-    {
-        $role = Role::where('category', Role::BUREAU)->where('key', 'commissaris')->first();
-
-        return $role ? $role->members()->get()->map(fn (RoleMember $member) => $member->fullName())->values() : collect();
-    }
-
     /**
      * @throws CertificateUnavailable when this activity can't have certificates (yet)
      */
@@ -41,29 +29,23 @@ class CertificateRenderer
             throw new CertificateUnavailable('Deze activiteit heeft geen vormingsuren, dus geen attesten.');
         }
 
+        if (! $activity->hasCertificateDetails()) {
+            throw new CertificateUnavailable('Kies eerst de vormingsverantwoordelijke bij deze activiteit (Bewerken).');
+        }
+
         if ($problem = $this->problems()[0] ?? null) {
             throw new CertificateUnavailable($problem);
         }
     }
 
     /**
-     * What's missing before any certificate can be made (stamp, signer), for every activity.
+     * What's missing before any certificate can be made, for every activity.
      *
      * @return list<string>
      */
     public function problems(): array
     {
-        $problems = [];
-
-        if (! Stamp::exists()) {
-            $problems[] = 'Er is nog geen stempel opgeladen. Een beheerder kan dat doen via Organisatie → Attest.';
-        }
-
-        if ($this->signers()->isEmpty()) {
-            $problems[] = 'Er staat nog geen gouwcommissaris op Wie is wie.';
-        }
-
-        return $problems;
+        return Stamp::exists() ? [] : ['Er is nog geen stempel opgeladen. Een beheerder kan dat doen via Organisatie → Attest.'];
     }
 
     /**
@@ -81,43 +63,43 @@ class CertificateRenderer
             'title' => 'Voorbeeldactiviteit',
             'location' => $organisation->building ?: $organisation->city,
             'starts_at' => now()->startOfDay()->setTime(9, 0),
-            'ends_at' => now()->startOfDay()->setTime(17, 0),
-            'training_hours' => 3,
+            'ends_at' => now()->startOfDay()->addDays(2)->setTime(12, 0),
+            'training_hours' => 4,
+            'training_lead' => 'gouw',
         ]);
         $activity->slug = 'voorbeeld';
+        $activity->setRelation('organiserGroup', ScoutGroup::orderBy('name')->first() ?? new ScoutGroup(['name' => 'Voorbeeldgroep', 'number' => 'X0000X']));
 
-        $registration = new Registration(['name' => 'Voornaam Achternaam', 'amount_cents' => 1500]);
+        $registration = new Registration(['name' => 'Voornaam Achternaam', 'email' => 'voornaam@example.com', 'amount_cents' => 1500]);
         $registration->setRelation('activity', $activity);
 
         return $registration;
     }
 
-    public function pdf(Registration $registration, ?string $organiser = null): string
+    public function pdf(Registration $registration): string
     {
         $dompdf = new Dompdf(new Options(['defaultFont' => 'DejaVu Sans', 'isRemoteEnabled' => false]));
         $dompdf->setPaper('A4', 'portrait');
-        $dompdf->loadHtml($this->html($registration, $organiser));
+        $dompdf->loadHtml($this->html($registration));
         $dompdf->render();
 
         return (string) $dompdf->output();
     }
 
-    public function html(Registration $registration, ?string $organiser = null): string
+    public function html(Registration $registration): string
     {
         $activity = $registration->activity;
+        $hours = $activity->trainingHoursLabel();
 
         return view('attesten.attest', [
             'activity' => $activity,
             'registration' => $registration,
-            'organiser' => $organiser,
-            // What the participant paid (0 = free); null for an external activity without a price.
-            'price' => $registration->amount_cents,
-            'organisation' => Organisation::current(),
-            'signers' => $this->signers(),
+            'id' => CertificateId::for($registration),
+            'issuer' => config('gouw.certificate'),
+            'hours' => $hours.' '.($hours === '1' ? 'uur' : 'uren'),
             'stamp' => Stamp::dataUri(),
             'logo' => OrganisationLogo::dataUri(),
-            'dateText' => $this->dateText($activity),
-            'issuedOn' => $this->longDate(now()),
+            'dates' => $this->isoDates($activity),
         ])->render();
     }
 
@@ -136,6 +118,18 @@ class CertificateRenderer
         }
 
         return 'van '.$this->longDate($activity->starts_at).' tot '.$this->longDate($activity->ends_at);
+    }
+
+    /**
+     * "2026-04-10", or "2026-04-10 tot 2026-04-12".
+     */
+    private function isoDates(Activity $activity): string
+    {
+        $starts = $activity->starts_at->toDateString();
+
+        return $activity->ends_at && ! $activity->ends_at->isSameDay($activity->starts_at)
+            ? $starts.' tot '.$activity->ends_at->toDateString()
+            : $starts;
     }
 
     private function longDate(Carbon $date): string

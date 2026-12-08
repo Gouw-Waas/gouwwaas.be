@@ -11,7 +11,7 @@ use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
- * Organisatie → Attest: the stamp on participation certificates, who signs them, and a preview.
+ * Organisatie → Attest: the stamp on participation certificates and a preview.
  */
 class CertificateSettingsController extends Controller
 {
@@ -19,7 +19,6 @@ class CertificateSettingsController extends Controller
     {
         return view('organisatie.attest', [
             'stamp' => Stamp::dataUri(),
-            'signers' => $renderer->signers(),
             'problems' => $renderer->problems(),
         ]);
     }

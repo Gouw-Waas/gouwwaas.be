@@ -30,14 +30,21 @@
                 De activiteit en de deelnemers worden nergens bewaard. Wil je later nog een attest sturen, vul het formulier dan opnieuw in.
             </p>
 
+            <div class="field">
+                <label for="title">Titel van de activiteit</label>
+                <input id="title" type="text" name="title" value="{{ old('title') }}" required maxlength="255" autocomplete="off" placeholder="bv. Groepsleidingsweekend" @error('title') aria-invalid="true" aria-describedby="title-error" @enderror>
+                @error('title')
+                    <p class="error" id="title-error">{{ $message }}</p>
+                @enderror
+            </div>
+
+            @include('attesten._details-fields', ['required' => true, 'selectedGroup' => old('organiser_group_id'), 'selectedLead' => old('training_lead')])
+
             @foreach ([
-                'title' => ['Titel van de activiteit', 'text', 255, true, 'bv. Groepsleidingsweekend'],
-                'organiser' => ['Georganiseerd door (optioneel)', 'text', 255, false, 'bv. Scouts Lokeren'],
-                'location' => ['Locatie', 'text', 255, true, 'bv. Lokeren'],
                 'starts_on' => ['Startdatum', 'date', null, true, null],
                 'ends_on' => ['Einddatum (optioneel)', 'date', null, false, null],
                 'training_hours' => ['Vormingsuren', 'text', 4, true, 'bv. 7,5'],
-                'price' => ['Deelnameprijs in euro (optioneel, 0 voor gratis)', 'text', 7, false, 'bv. 25 of 12,50'],
+                'price' => ['Deelnameprijs in euro (0 voor gratis)', 'text', 7, true, 'bv. 25 of 12,50'],
             ] as $field => [$label, $type, $max, $required, $placeholder])
                 <div class="field">
                     <label for="{{ $field }}">{{ $label }}</label>

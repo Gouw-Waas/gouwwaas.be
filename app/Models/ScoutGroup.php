@@ -46,6 +46,23 @@ class ScoutGroup extends Model
         return config('gouw.districts');
     }
 
+    /**
+     * All groups by district name (both alphabetical), for a dropdown (e.g. the responsible group
+     * on a certificate).
+     *
+     * @return array<string, list<self>>
+     */
+    public static function byDistrict(): array
+    {
+        $groups = [];
+        foreach (static::orderBy('name')->get() as $group) {
+            $groups[$group->districtName()][] = $group;
+        }
+        ksort($groups);
+
+        return $groups;
+    }
+
     public function districtName(): string
     {
         return config("gouw.districts.{$this->district}.name", $this->district);
