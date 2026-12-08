@@ -381,6 +381,7 @@ Add these under *Settings → Secrets and variables → Actions*:
 | `MAIL_PORT` | Optional, defaults to `587` (use `465` for SSL) |
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP login, usually the mailbox address and its password |
 | `MAIL_FROM_ADDRESS` | Optional, defaults to `gouwbureau@gouwwaas.be` |
+| `KEYCLOAK_CLIENT_SECRET` | Client secret of the `O3000P` client in the scouts Keycloak (login via the Groepsadmin). Without it, that login fails; the fallback admins' password login keeps working |
 | `MOLLIE_API_KEY` | Mollie API key for activity payments (`live_…` in production, from the Mollie dashboard under *Developers → API keys*). Without it, paid activities show an error at checkout |
 
 ### One-time server setup
