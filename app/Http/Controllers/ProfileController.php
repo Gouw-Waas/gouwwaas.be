@@ -16,6 +16,8 @@ class ProfileController extends Controller
 
     public function updatePassword(Request $request): RedirectResponse
     {
+        abort_unless($request->user()->isLocal(), 403);
+
         $validated = $request->validateWithBag('password', [
             'current_password' => ['required', 'current_password'],
             'password' => ['required', 'confirmed', Password::defaults()],

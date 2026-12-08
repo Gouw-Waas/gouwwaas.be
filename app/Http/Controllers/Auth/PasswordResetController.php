@@ -23,7 +23,7 @@ class PasswordResetController extends Controller
     {
         $request->validate(['email' => ['required', 'email']]);
 
-        $status = Password::sendResetLink($request->only('email'));
+        $status = Password::sendResetLink([...$request->only('email'), 'kind' => User::KIND_LOCAL]);
 
         if ($status === Password::RESET_THROTTLED) {
             return back()->withInput()->withErrors(['email' => __($status)]);
@@ -50,7 +50,7 @@ class PasswordResetController extends Controller
         ]);
 
         $status = Password::reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
+            [...$request->only('email', 'password', 'password_confirmation', 'token'), 'kind' => User::KIND_LOCAL],
             function (User $user, string $password) {
                 $user->forceFill([
                     'password' => $password,

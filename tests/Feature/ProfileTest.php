@@ -32,7 +32,7 @@ class ProfileTest extends TestCase
 
     public function test_password_can_be_changed_with_the_current_password(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->local()->create();
 
         $this->actingAs($user)->put('/profiel/wachtwoord', [
             'current_password' => 'password',
@@ -45,7 +45,7 @@ class ProfileTest extends TestCase
 
     public function test_password_change_requires_the_correct_current_password(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->local()->create();
 
         $this->actingAs($user)->from('/profiel')->put('/profiel/wachtwoord', [
             'current_password' => 'fout',
@@ -58,7 +58,7 @@ class ProfileTest extends TestCase
 
     public function test_new_password_must_be_confirmed_and_long_enough(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->local()->create();
 
         $this->actingAs($user)->put('/profiel/wachtwoord', [
             'current_password' => 'password',
@@ -70,7 +70,7 @@ class ProfileTest extends TestCase
     public function test_forgot_password_sends_a_reset_link(): void
     {
         Notification::fake();
-        $user = User::factory()->create();
+        $user = User::factory()->local()->create();
 
         $this->post('/wachtwoord-vergeten', ['email' => $user->email])->assertSessionHas('status');
 
@@ -90,7 +90,7 @@ class ProfileTest extends TestCase
 
     public function test_password_can_be_reset_with_a_valid_token(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->local()->create();
         $token = Password::broker()->createToken($user);
 
         $this->get("/wachtwoord-herstellen/{$token}?email={$user->email}")->assertOk();
@@ -107,7 +107,7 @@ class ProfileTest extends TestCase
 
     public function test_invalid_reset_token_is_rejected(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->local()->create();
 
         $this->post('/wachtwoord-herstellen', [
             'token' => 'ongeldig',
@@ -115,6 +115,19 @@ class ProfileTest extends TestCase
             'password' => 'nieuw-wachtwoord',
             'password_confirmation' => 'nieuw-wachtwoord',
         ])->assertSessionHasErrors('email');
+
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
+    }
+
+    public function test_team_accounts_cannot_change_a_password(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->put('/profiel/wachtwoord', [
+            'current_password' => 'password',
+            'password' => 'nieuw-wachtwoord',
+            'password_confirmation' => 'nieuw-wachtwoord',
+        ])->assertForbidden();
 
         $this->assertTrue(Hash::check('password', $user->fresh()->password));
     }
