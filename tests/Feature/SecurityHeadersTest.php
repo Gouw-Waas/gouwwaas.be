@@ -25,8 +25,18 @@ class SecurityHeadersTest extends TestCase
         $this->assertStringContainsString("object-src 'none'", $csp);
         $this->assertStringContainsString('https://geo.api.vlaanderen.be', $csp);       // map tiles
         $this->assertStringContainsString('https://nominatim.openstreetmap.org', $csp); // address search
-        $this->assertStringContainsString("form-action 'self';", $csp); // only the pay page posts elsewhere
+        $this->assertStringContainsString("form-action 'self' https://login.scoutsengidsenvlaanderen.be;", $csp); // only the pay page posts elsewhere
         $this->assertStringNotContainsString("script-src 'self' 'unsafe-inline'", $csp);
+    }
+
+    public function test_forms_may_be_redirected_to_the_keycloak_origin(): void
+    {
+        config(['services.keycloak.base_url' => 'https://keycloak.example.test:8443/auth/']);
+
+        $csp = $this->get('/')->headers->get('Content-Security-Policy');
+
+        // The 8-hour re-check redirects POST → redirect → GET to Keycloak: scheme and host only.
+        $this->assertStringContainsString("form-action 'self' https://keycloak.example.test:8443;", $csp);
     }
 
     public function test_inline_scripts_carry_this_requests_nonce(): void
