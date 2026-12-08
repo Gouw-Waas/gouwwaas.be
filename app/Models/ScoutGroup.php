@@ -39,7 +39,7 @@ class ScoutGroup extends Model
     }
 
     /**
-     * @return array<string, array{name: string, color: string, boundary: array<mixed>|null}>
+     * @return array<string, array{name: string, color: string}>
      */
     public static function districts(): array
     {

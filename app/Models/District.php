@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * What admins change about a district on the website (for now: its logo).
- * Name, colour and outline stay in config/gouw.php, under the same key.
+ * Name and colour stay in config/gouw.php, under the same key; the outline is in
+ * resources/geo/district-borders.geojson (App\Support\DistrictBoundaries).
  */
 #[Fillable(['key'])]
 class District extends Model
