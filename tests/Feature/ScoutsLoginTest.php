@@ -56,7 +56,8 @@ class ScoutsLoginTest extends TestCase
     {
         $this->get('/login')
             ->assertOk()
-            ->assertSee('Inloggen met je scoutsaccount')
+            ->assertSee('Groepsadmin login')
+            ->assertSee('images/groepsadmin-logo.jpg', false)
             ->assertSee(route('login.scouts'), false);
     }
 

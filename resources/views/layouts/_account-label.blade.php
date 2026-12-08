@@ -1,0 +1,1 @@
+{{-- "Jan · District Klaas" for a scouts member, just the account name for a password user. Single line: no stray whitespace. --}}@if (\App\Auth\MemberSession::isMember(session()->driver())){{ \Illuminate\Support\Str::before(trim(\App\Auth\MemberSession::name(session()->driver()) ?? ''), ' ') }} · {{ auth()->user()->name }}@else{{ auth()->user()->name }}@endif

@@ -11,9 +11,9 @@
                 <p class="error" role="alert">{{ $message }}</p>
             @enderror
 
-            <a href="{{ route('login.scouts') }}" class="button button-block">Inloggen met je scoutsaccount</a>
+            <a href="{{ route('login.scouts') }}" class="button button-block"><img src="{{ asset('images/groepsadmin-logo.jpg') }}" alt="" width="24" height="24" class="button-logo">Groepsadmin login</a>
 
-            <p class="form-note">Of log in met een e-mailadres en wachtwoord:</p>
+            <h2 class="form-heading">Beheerder zonder scoutsaccount</h2>
 
             <form method="POST" action="{{ route('login') }}" class="form">
                 @csrf

@@ -26,6 +26,23 @@ class PrivacyAndErrorPagesTest extends TestCase
             ->assertSee('https://www.gegevensbeschermingsautoriteit.be', false);
     }
 
+    public function test_the_privacy_statement_explains_the_scoutsaccount_login(): void
+    {
+        $this->get('/privacy')->assertOk()
+            ->assertSee('scoutsaccount')
+            ->assertSee('Van jou bewaren we niets buiten je sessie');
+    }
+
+    public function test_the_login_page_puts_the_scoutsaccount_first(): void
+    {
+        $html = $this->get('/login')->assertOk()
+            ->assertSee('Beheerder zonder scoutsaccount')
+            ->getContent();
+
+        $this->assertLessThan(strpos($html, 'Beheerder zonder scoutsaccount'), strpos($html, 'Groepsadmin login'));
+        $this->assertLessThan(strpos($html, 'Ingelogd blijven'), strpos($html, 'Beheerder zonder scoutsaccount'));
+    }
+
     public function test_the_privacy_statement_is_linked_from_the_footer_and_the_registration_form(): void
     {
         $this->get('/')->assertSee('href="'.route('privacy').'"', false);

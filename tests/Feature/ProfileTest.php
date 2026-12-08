@@ -30,6 +30,26 @@ class ProfileTest extends TestCase
             ->assertDontSee('Rol');
     }
 
+    public function test_a_member_sees_their_name_and_team_account_but_no_password_form(): void
+    {
+        $team = User::factory()->create(['name' => 'District Klaas', 'email' => 'klaas@example.com']);
+
+        $this->actingAs($team)->withSession(['member' => ['name' => 'Jan Janssens', 'accounts' => [$team->id], 'checked_at' => now()->timestamp]])
+            ->get('/profiel')
+            ->assertOk()
+            ->assertSee('Jan Janssens')
+            ->assertSee('District Klaas')
+            ->assertSee('klaas@example.com')
+            ->assertDontSee('Wachtwoord wijzigen');
+    }
+
+    public function test_a_local_admin_still_sees_the_password_form(): void
+    {
+        $this->actingAs(User::factory()->local()->create())->get('/profiel')
+            ->assertOk()
+            ->assertSee('Wachtwoord wijzigen');
+    }
+
     public function test_password_can_be_changed_with_the_current_password(): void
     {
         $user = User::factory()->local()->create();
