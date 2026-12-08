@@ -34,26 +34,32 @@
                             @endif
                         </p>
                         <p class="muted">{{ $user->email }}</p>
+                        @if ($user->isLocal())
+                            <p class="muted small">Noodaccount met wachtwoord, alleen op de server te beheren.</p>
+                        @else
+                            <p class="muted small">
+                                @forelse ($user->functionLinks->sortBy(['group_number', 'function_code']) as $link)
+                                    {{ $link->group_number }} {{ $link->function_code }}@unless ($loop->last), @endunless
+                                @empty
+                                    Geen functies gekoppeld.
+                                @endforelse
+                            </p>
+                        @endif
                     </div>
 
                     <div class="user-actions">
-                        <a href="{{ route('gebruikers.edit', $user) }}" class="button button-ghost button-small">Bewerken</a>
+                        @can('update', $user)
+                            <a href="{{ route('gebruikers.edit', $user) }}" class="button button-ghost button-small">Bewerken</a>
+                        @endcan
 
-                        <form method="POST" action="{{ route('gebruikers.wachtwoord-reset', $user) }}"
-                              data-confirm="Wachtwoord van {{ $user->name }} resetten?" data-confirm-button="Wachtwoord resetten"
-                              data-confirm-text="Het huidige wachtwoord wordt meteen ongeldig en {{ $user->name }} wordt overal afgemeld. Er gaat een e-mail naar {{ $user->email }} om een nieuw wachtwoord te kiezen.">
-                            @csrf
-                            <button type="submit" class="button button-ghost button-small">Wachtwoord resetten</button>
-                        </form>
-
-                        @unless ($user->is(auth()->user()))
+                        @can('delete', $user)
                             <form method="POST" action="{{ route('gebruikers.destroy', $user) }}"
                                   data-confirm="{{ $user->name }} verwijderen?" data-confirm-text="{{ $user->name }} kan niet meer inloggen. Activiteiten van deze gebruiker blijven bestaan; beheerders kunnen ze nog beheren.">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="button button-danger button-small">Verwijderen</button>
                             </form>
-                        @endunless
+                        @endcan
                     </div>
                 </li>
             @endforeach

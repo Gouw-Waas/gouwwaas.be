@@ -34,12 +34,23 @@
                     @enderror
                 </div>
 
-                @unless ($user->exists)
-                    <p class="muted small">
-                        De nieuwe gebruiker krijgt een e-mail met een link om zelf een wachtwoord te kiezen.
-                        De link is 24 uur geldig.
-                    </p>
-                @endunless
+                <div class="field">
+                    <label for="functions">Functies</label>
+                    <textarea id="functions" name="functions" rows="5" aria-describedby="functions-hint @error('functions') functions-error @enderror" @error('functions') aria-invalid="true" @enderror>{{ old('functions', $user->functionLinks->map(fn ($link) => "{$link->group_number} {$link->function_code}")->implode("\n")) }}</textarea>
+                    <p class="muted small" id="functions-hint">Wie een van deze functies heeft, kan inloggen op dit account. Eén regel per functie: groepsnummer en functiecode, bv. O3000P GRL.</p>
+                    @error('functions')
+                        <p class="error" id="functions-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                @can('markAdmin', App\Models\User::class)
+                    <div class="field">
+                        <label>
+                            <input type="checkbox" name="is_admin" value="1" @checked(old('is_admin', $user->is_admin))>
+                            Beheerder
+                        </label>
+                    </div>
+                @endcan
 
                 <button type="submit" class="button">{{ $user->exists ? 'Opslaan' : 'Gebruiker aanmaken' }}</button>
             </form>

@@ -74,7 +74,7 @@ class ProfileTest extends TestCase
 
         $this->post('/wachtwoord-vergeten', ['email' => $user->email])->assertSessionHas('status');
 
-        Notification::assertSentTo($user, ResetPassword::class, fn ($n) => ! $n->newAccount);
+        Notification::assertSentTo($user, ResetPassword::class);
     }
 
     public function test_forgot_password_does_not_reveal_unknown_addresses(): void

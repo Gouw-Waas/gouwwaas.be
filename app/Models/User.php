@@ -12,8 +12,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Str;
 
 // is_admin and kind are deliberately not fillable: they can't be set through any form.
 #[Fillable(['name', 'email', 'password'])]
@@ -65,27 +63,7 @@ class User extends Authenticatable
      */
     public function sendPasswordResetNotification($token): void
     {
-        $this->notify(new ResetPassword($token, newAccount: false));
-    }
-
-    /**
-     * Make the current password unusable, end all sessions and e-mail a reset link.
-     *
-     * @return string Password broker status (Password::RESET_LINK_SENT on success)
-     */
-    public function forcePasswordReset(bool $newAccount = false): string
-    {
-        $this->forceFill([
-            'password' => Str::random(64),
-            'remember_token' => Str::random(60),
-        ])->save();
-
-        $this->endSessions();
-
-        $token = Password::broker()->createToken($this);
-        $this->notify(new ResetPassword($token, $newAccount));
-
-        return Password::RESET_LINK_SENT;
+        $this->notify(new ResetPassword($token));
     }
 
     /**
