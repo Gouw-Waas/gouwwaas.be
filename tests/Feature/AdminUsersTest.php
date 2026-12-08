@@ -89,6 +89,49 @@ class AdminUsersTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'nieuw@example.com']);
     }
 
+    public function test_function_codes_are_capitalised_and_deduplicated_case_insensitively(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->post('/organisatie/gebruikers', [
+            'name' => 'Nieuwe Leiding',
+            'email' => 'nieuw@example.com',
+            'functions' => "O3000P grl
+O3000P GRL
+o3000p Grl",
+        ])->assertSessionHasNoErrors();
+
+        $links = User::where('email', 'nieuw@example.com')->firstOrFail()->functionLinks;
+        $this->assertCount(1, $links);
+        $this->assertSame('GRL', $links[0]->function_code);
+    }
+
+    public function test_an_overlong_function_code_is_a_validation_error(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->post('/organisatie/gebruikers', [
+            'name' => 'Nieuwe Leiding',
+            'email' => 'nieuw@example.com',
+            'functions' => 'O3000P '.str_repeat('X', 101),
+        ])->assertSessionHasErrors(['functions' => self::MESSAGE]);
+
+        $this->assertDatabaseMissing('users', ['email' => 'nieuw@example.com']);
+    }
+
+    public function test_an_array_for_functions_is_a_validation_error_not_a_crash(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->post('/organisatie/gebruikers', [
+            'name' => 'Nieuwe Leiding',
+            'email' => 'nieuw@example.com',
+            'functions' => ['O3000P GRL'],
+        ])->assertSessionHasErrors('functions');
+
+        $this->assertDatabaseMissing('users', ['email' => 'nieuw@example.com']);
+    }
+
     public function test_email_must_be_unique(): void
     {
         $admin = User::factory()->admin()->create();

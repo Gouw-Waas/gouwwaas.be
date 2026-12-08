@@ -96,7 +96,8 @@ class UserController extends Controller
     }
 
     /**
-     * Parse the textarea (one "GROUPNUMBER functiecode" per line) into unique links;
+     * Parse the textarea (one "GROUPNUMBER functiecode" per line) into unique links, group and
+     * code in capitals;
      * null when a line is not of that form.
      *
      * @return list<array{group_number: string, function_code: string}>|null
@@ -110,11 +111,12 @@ class UserController extends Controller
             if ($line === '') {
                 continue;
             }
-            if (! preg_match('/^([A-Za-z0-9]{6})\s+(\S+)$/', $line, $match)) {
+            if (! preg_match('/^([A-Za-z0-9]{6})\s+(\S{1,100})$/', $line, $match)) {
                 return null;
             }
             $group = strtoupper($match[1]);
-            $links["{$group} {$match[2]}"] = ['group_number' => $group, 'function_code' => $match[2]];
+            $code = strtoupper($match[2]);
+            $links["{$group} {$code}"] = ['group_number' => $group, 'function_code' => $code];
         }
 
         return array_values($links);
@@ -128,7 +130,7 @@ class UserController extends Controller
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)->ignore($user)],
-            'functions' => ['nullable', 'string', function (string $attribute, mixed $value, Closure $fail) {
+            'functions' => ['bail', 'nullable', 'string', function (string $attribute, mixed $value, Closure $fail) {
                 if ($this->functionLinks($value) === null) {
                     $fail('Elke regel is een groepsnummer en een functiecode, bv. O3000P GRL.');
                 }
