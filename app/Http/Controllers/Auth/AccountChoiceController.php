@@ -20,6 +20,11 @@ class AccountChoiceController extends Controller
             return redirect()->route('home');
         }
 
+        // Too old to trust: log in again, which re-checks the functions.
+        if (MemberSession::isStale($session)) {
+            return redirect()->route('login.scouts');
+        }
+
         return view('auth.account-kiezen', [
             'accounts' => User::whereIn('id', MemberSession::accountIds($session))->orderBy('name')->get(),
             'name' => MemberSession::name($session),
@@ -34,12 +39,17 @@ class AccountChoiceController extends Controller
             return redirect()->route('home');
         }
 
+        // Too old to trust: log in again, which re-checks the functions.
+        if (MemberSession::isStale($session)) {
+            return redirect()->route('login.scouts');
+        }
+
         $id = (int) $request->input('account');
         abort_unless(in_array($id, MemberSession::accountIds($session), true), 403);
 
         Auth::login(User::findOrFail($id));
         $session->regenerate();
 
-        return redirect()->intended(route('home'));
+        return redirect()->route('home');
     }
 }

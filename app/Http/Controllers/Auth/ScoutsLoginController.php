@@ -12,12 +12,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirect;
 use Throwable;
 
 class ScoutsLoginController extends Controller
 {
+    private const FAILED = 'Inloggen met je scoutsaccount is niet gelukt. Probeer het opnieuw.';
+
     public function redirect(): SymfonyRedirect
     {
         return Socialite::driver('keycloak')->redirect();
@@ -26,29 +29,35 @@ class ScoutsLoginController extends Controller
     public function callback(Request $request, MemberDirectory $directory, MemberAccess $access): RedirectResponse
     {
         if ($request->query('error')) {
-            return $this->refuse('Inloggen met je scoutsaccount is niet gelukt. Probeer het opnieuw.');
+            return $this->refuse($request, self::FAILED);
         }
 
         try {
             $member = Socialite::driver('keycloak')->user();
-        } catch (Throwable) {
-            $member = null;
+        } catch (InvalidStateException) {
+            // Expired or tampered login attempt: the same as a cancelled one.
+            return $this->refuse($request, self::FAILED);
+        } catch (Throwable $e) {
+            // Wrong secret or realm, Keycloak down, a bug: someone has to see this.
+            report($e);
+
+            return $this->refuse($request, self::FAILED);
         }
 
         if (! $member instanceof SocialiteUser) {
-            return $this->refuse('Inloggen met je scoutsaccount is niet gelukt. Probeer het opnieuw.');
+            return $this->refuse($request, self::FAILED);
         }
 
         try {
             $functions = $directory->functionsFor($member->token);
         } catch (MemberDirectoryUnavailable) {
-            return $this->refuse('We konden je functies niet ophalen bij Scouts en Gidsen Vlaanderen. Probeer het later opnieuw.');
+            return $this->refuse($request, 'We konden je functies niet ophalen bij Scouts en Gidsen Vlaanderen. Probeer het later opnieuw.');
         }
 
         $accounts = $access->accountsFor($functions);
 
         if ($accounts->isEmpty()) {
-            return $this->refuse('Je hebt geen functie in de gouw of een district die toegang geeft tot deze website.');
+            return $this->refuse($request, 'Je hebt geen functie in de gouw of een district die toegang geeft tot deze website.');
         }
 
         $session = $request->session();
@@ -67,8 +76,14 @@ class ScoutsLoginController extends Controller
         return redirect()->intended(route('home'));
     }
 
-    private function refuse(string $message): RedirectResponse
+    private function refuse(Request $request, string $message): RedirectResponse
     {
+        // A refused (re-)login must leave nothing usable behind.
+        if (MemberSession::isMember($request->session())) {
+            Auth::logout();
+        }
+        MemberSession::forget($request->session());
+
         return redirect()->route('login')->withErrors(['scouts' => $message]);
     }
 }

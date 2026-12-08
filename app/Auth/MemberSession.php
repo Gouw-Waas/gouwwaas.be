@@ -27,6 +27,11 @@ class MemberSession
         ]);
     }
 
+    public static function forget(Session $session): void
+    {
+        $session->forget(self::KEY);
+    }
+
     public static function isMember(Session $session): bool
     {
         return is_array($session->get(self::KEY));

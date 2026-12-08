@@ -8,6 +8,7 @@ use App\Auth\MemberFunction;
 use App\Auth\MemberSession;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 use Laravel\Socialite\Two\User as SocialiteUser;
@@ -175,5 +176,50 @@ class ScoutsLoginTest extends TestCase
 
         $this->travel(config('gouw.member_access_max_age') + 1)->minutes();
         $this->assertTrue(MemberSession::isStale($session));
+    }
+
+    public function test_an_unexpected_keycloak_failure_is_reported_and_refused(): void
+    {
+        Exceptions::fake();
+        $provider = Mockery::mock();
+        $provider->shouldReceive('user')->andThrow(new \RuntimeException('invalid_client'));
+        Socialite::shouldReceive('driver')->with('keycloak')->andReturn($provider);
+
+        $this->get('/login/scouts/callback?state=x&code=y')
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors(['scouts' => 'Inloggen met je scoutsaccount is niet gelukt. Probeer het opnieuw.']);
+
+        Exceptions::assertReported(fn (\RuntimeException $e) => $e->getMessage() === 'invalid_client');
+    }
+
+    public function test_a_stale_member_session_cannot_choose_an_account(): void
+    {
+        $a = $this->teamAccount('Account A');
+        $b = $this->teamAccount('Account B', 'DISTRICTSCOMMISSARIS', 'O3001G');
+        $this->fakeKeycloak([new MemberFunction('O3000P', 'GROEPSLEIDER'), new MemberFunction('O3001G', 'DISTRICTSCOMMISSARIS')]);
+        $this->get('/login/scouts/callback');
+        $this->travel(config('gouw.member_access_max_age') + 1)->minutes();
+
+        $this->get('/account-kiezen')->assertRedirect(route('login.scouts'));
+        $this->post('/account-kiezen', ['account' => $a->id])->assertRedirect(route('login.scouts'));
+        $this->post('/account-kiezen', ['account' => $b->id])->assertRedirect(route('login.scouts'));
+
+        $this->assertGuest();
+    }
+
+    public function test_a_refused_relogin_leaves_no_member_state_and_logs_out(): void
+    {
+        $a = $this->teamAccount('Account A');
+        $this->fakeKeycloak([new MemberFunction('O3000P', 'GROEPSLEIDER')]);
+        $this->get('/login/scouts/callback');
+        $this->assertAuthenticatedAs($a);
+
+        $a->functionLinks()->delete();
+        $this->get('/login/scouts/callback')->assertRedirect('/login');
+
+        $this->assertGuest();
+        $this->assertNull(session('member'));
+        $this->post('/account-kiezen', ['account' => $a->id])->assertRedirect(route('home'));
+        $this->assertGuest();
     }
 }
