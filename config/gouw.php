@@ -78,4 +78,18 @@ return [
     */
     'boundaries' => resource_path('geo/district-borders.geojson'),
 
+    /*
+    | The Scouts en Gidsen Vlaanderen member API (Groepsadmin): a logged-in member's own
+    | functions are read from {base_url}/lid/profiel with their access token.
+    */
+    'member_api' => [
+        'base_url' => env('MEMBER_API_URL', 'https://groepsadmin.scoutsengidsenvlaanderen.be/groepsadmin/rest-ga'),
+    ],
+
+    /*
+    | Minutes after which a Keycloak login's functions are read again: a member who lost
+    | a function loses access to the team account within this time.
+    */
+    'member_access_max_age' => (int) env('MEMBER_ACCESS_MAX_AGE', 480),
+
 ];

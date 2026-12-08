@@ -1,0 +1,8 @@
+{
+  "id": "lid-1",
+  "functies": [
+    {"groep": "O3000P", "functie": "GROEPSLEIDER", "begin": "2020-09-01T00:00:00.000+02:00"},
+    {"groep": "O3001G", "functie": "DISTRICTSCOMMISSARIS", "begin": "2021-01-01T00:00:00.000+01:00"},
+    {"groep": "O3000P", "functie": "VGA", "begin": "2019-01-01T00:00:00.000+01:00", "einde": "__YESTERDAY__"}
+  ]
+}
