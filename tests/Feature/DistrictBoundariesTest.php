@@ -29,7 +29,10 @@ class DistrictBoundariesTest extends TestCase
         config(['gouw.boundaries' => $this->file]);
     }
 
-    /** @param array<mixed> $coordinates */
+    /**
+     * @param  array<mixed>  $coordinates
+     * @return array<string, mixed>
+     */
     private function feature(string $district, string $type, array $coordinates): array
     {
         return [

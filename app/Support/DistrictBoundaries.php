@@ -42,7 +42,8 @@ class DistrictBoundaries
             return [];
         }
 
-        $key = 'district-boundaries:'.md5($file.'|'.filemtime($file).'|'.filesize($file));
+        // Not for security: only so the key changes with the file.
+        $key = 'district-boundaries:'.hash('xxh128', $file.'|'.filemtime($file).'|'.filesize($file));
 
         return Cache::rememberForever($key, fn () => self::read($file));
     }
@@ -50,14 +51,18 @@ class DistrictBoundaries
     /** @return array<string, array<mixed>> */
     private static function read(string $file): array
     {
-        $keys = collect(config('gouw.districts'))
-            ->mapWithKeys(fn (array $district, string $key) => [Str::lower($district['name']) => $key]);
+        /** @var array<string, array{name: string, color: string}> $districts */
+        $districts = config('gouw.districts');
+        $keys = [];
+        foreach ($districts as $key => $district) {
+            $keys[Str::lower($district['name'])] = $key;
+        }
 
         $geojson = json_decode((string) file_get_contents($file), true);
         $boundaries = [];
 
         foreach ($geojson['features'] ?? [] as $feature) {
-            $key = $keys->get(Str::lower(trim($feature['properties']['District'] ?? '')));
+            $key = $keys[Str::lower(trim($feature['properties']['District'] ?? ''))] ?? null;
             $geometry = $feature['geometry'] ?? [];
 
             if (! $key) {
