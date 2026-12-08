@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', $user->exists ? 'Gebruiker bewerken' : 'Gebruiker toevoegen')
+@section('title', $user->exists ? 'Team bewerken' : 'Team toevoegen')
 
 @section('content')
     <section class="page-header">
         <div class="container">
-            <p><a href="{{ route('gebruikers.index') }}" class="back-link">Alle gebruikers</a></p>
-            <h1>{{ $user->exists ? 'Gebruiker bewerken' : 'Gebruiker toevoegen' }}</h1>
+            <p><a href="{{ route('gebruikers.index') }}" class="back-link">Alle teams</a></p>
+            <h1>{{ $user->exists ? 'Team bewerken' : 'Team toevoegen' }}</h1>
         </div>
     </section>
 
@@ -62,7 +62,7 @@
                     </div>
                 @endcan
 
-                <button type="submit" class="button">{{ $user->exists ? 'Opslaan' : 'Gebruiker aanmaken' }}</button>
+                <button type="submit" class="button">{{ $user->exists ? 'Opslaan' : 'Team aanmaken' }}</button>
             </form>
         </div>
     </section>

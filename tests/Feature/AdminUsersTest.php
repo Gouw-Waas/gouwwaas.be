@@ -67,7 +67,8 @@ class AdminUsersTest extends TestCase
     public function test_the_tab_is_called_gebruikers_en_teams(): void
     {
         $this->actingAs(User::factory()->admin()->create())->get('/organisatie/gebruikers')
-            ->assertOk()->assertSee('>Gebruikers &amp; teams<', false);
+            ->assertOk()->assertSee('>Gebruikers &amp; teams<', false)
+            ->assertSee('Team toevoegen')->assertDontSee('Gebruiker toevoegen');
     }
 
     public function test_admin_creates_a_team_with_one_group_and_its_function_codes(): void

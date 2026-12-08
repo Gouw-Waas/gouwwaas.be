@@ -13,7 +13,7 @@
 
     <section class="container section">
         <div class="section-actions">
-            <a href="{{ route('gebruikers.create') }}" class="button">Gebruiker toevoegen</a>
+            <a href="{{ route('gebruikers.create') }}" class="button">Team toevoegen</a>
         </div>
 
         @error('user')
@@ -55,7 +55,7 @@
 
                         @can('delete', $user)
                             <form method="POST" action="{{ route('gebruikers.destroy', $user) }}"
-                                  data-confirm="{{ $user->name }} verwijderen?" data-confirm-text="{{ $user->name }} kan niet meer inloggen. Activiteiten van deze gebruiker blijven bestaan; beheerders kunnen ze nog beheren.">
+                                  data-confirm="{{ $user->name }} verwijderen?" data-confirm-text="Niemand kan nog op {{ $user->name }} inloggen. Activiteiten van dit team blijven bestaan; beheerders kunnen ze nog beheren.">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="button button-danger button-small">Verwijderen</button>
