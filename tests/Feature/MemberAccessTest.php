@@ -38,8 +38,8 @@ class MemberAccessTest extends TestCase
         $functions = (new GroepsadminMemberDirectory('https://ga.test/rest-ga'))->functionsFor('token');
 
         $this->assertEquals([
-            new MemberFunction('O3000P', 'GROEPSLEIDER'),
-            new MemberFunction('O3001G', 'DISTRICTSCOMMISSARIS'),
+            new MemberFunction('O3000P', 'GRL'),
+            new MemberFunction('O3001G', 'DC'),
         ], $functions);
         Http::assertSent(fn (Request $request) => $request->url() === 'https://ga.test/rest-ga/lid/profiel'
             && $request->hasHeader('Authorization', 'Bearer token'));
@@ -72,16 +72,40 @@ class MemberAccessTest extends TestCase
         (new GroepsadminMemberDirectory('https://ga.test/rest-ga'))->functionsFor('token');
     }
 
-    public function test_a_function_with_an_unreadable_end_date_grants_no_access(): void
+    public function test_only_functions_that_have_begun_and_not_ended_are_active(): void
     {
+        $entry = fn (string $function, array $dates) => ['groep' => 'O3000P', 'functie' => 'uuid-'.$function, 'code' => $function] + $dates;
         Http::fake(['*' => Http::response(['functies' => [
-            ['groep' => 'O3000P', 'functie' => 'GROEPSLEIDER', 'begin' => '2020-01-01', 'einde' => 'not a date'],
-            ['groep' => 'O3001G', 'functie' => 'VGA', 'begin' => '2020-01-01'],
+            $entry('OPEN', ['begin' => now()->subYear()->toIso8601String()]),
+            $entry('ENDS_LATER', ['begin' => now()->subYear()->toIso8601String(), 'einde' => now()->addHour()->toIso8601String()]),
+            $entry('ENDED_AN_HOUR_AGO', ['begin' => now()->subYear()->toIso8601String(), 'einde' => now()->subHour()->toIso8601String()]),
+            $entry('NOT_BEGUN', ['begin' => now()->addDay()->toIso8601String()]),
+            $entry('NO_BEGIN', []),
+            $entry('BAD_BEGIN', ['begin' => 'not a date']),
+            $entry('BAD_END', ['begin' => now()->subYear()->toIso8601String(), 'einde' => 'not a date']),
         ]])]);
 
         $functions = (new GroepsadminMemberDirectory('https://ga.test/rest-ga'))->functionsFor('token');
 
-        $this->assertEquals([new MemberFunction('O3001G', 'VGA')], $functions);
+        $this->assertEquals([
+            new MemberFunction('O3000P', 'OPEN'),
+            new MemberFunction('O3000P', 'ENDS_LATER'),
+        ], $functions);
+    }
+
+    public function test_a_function_without_a_usable_code_is_skipped(): void
+    {
+        $begin = now()->subYear()->toIso8601String();
+        Http::fake(['*' => Http::response(['functies' => [
+            ['groep' => 'O3000P', 'functie' => 'uuid-1', 'begin' => $begin],
+            ['groep' => 'O3000P', 'functie' => 'uuid-2', 'code' => '', 'begin' => $begin],
+            ['groep' => 'O3000P', 'functie' => 'uuid-3', 'code' => 5, 'begin' => $begin],
+            ['groep' => 'O3000P', 'functie' => 'uuid-4', 'code' => 'GRL', 'begin' => $begin],
+        ]])]);
+
+        $functions = (new GroepsadminMemberDirectory('https://ga.test/rest-ga'))->functionsFor('token');
+
+        $this->assertEquals([new MemberFunction('O3000P', 'GRL')], $functions);
     }
 
     public function test_it_matches_team_accounts_by_group_and_function(): void

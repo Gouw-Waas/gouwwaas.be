@@ -1,8 +1,8 @@
 {
   "id": "lid-1",
   "functies": [
-    {"groep": "O3000P", "functie": "GROEPSLEIDER", "begin": "2020-09-01T00:00:00.000+02:00"},
-    {"groep": "O3001G", "functie": "DISTRICTSCOMMISSARIS", "begin": "2021-01-01T00:00:00.000+01:00"},
-    {"groep": "O3000P", "functie": "VGA", "begin": "2019-01-01T00:00:00.000+01:00", "einde": "__YESTERDAY__"}
+    {"groep": "O3000P", "functie": "4f1c2b7e-0d55-4c52-9a3e-1b7a2f6d9c01", "code": "GRL", "omschrijving": "Groepsleiding", "begin": "2020-09-01T00:00:00.000+02:00"},
+    {"groep": "O3001G", "functie": "9a7e5d30-6c1b-4f08-8d2a-3e4b5c6d7f02", "code": "DC", "omschrijving": "Districtscommissaris", "begin": "2021-01-01T00:00:00.000+01:00"},
+    {"groep": "O3000P", "functie": "c3d2e1f0-a9b8-4c7d-b6e5-f4a3b2c1d003", "code": "VGA", "omschrijving": "Vrijwillig groepsadministrator", "begin": "2019-01-01T00:00:00.000+01:00", "einde": "__YESTERDAY__"}
   ]
 }
