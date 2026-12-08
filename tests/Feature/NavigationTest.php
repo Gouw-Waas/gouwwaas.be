@@ -64,6 +64,16 @@ class NavigationTest extends TestCase
             ->assertDontSee('Robin ·');
     }
 
+    public function test_the_guest_login_button_goes_to_keycloak_and_the_arrow_to_the_login_page(): void
+    {
+        $html = $this->get('/districten')->assertOk()
+            ->assertSee('Andere manieren om in te loggen')
+            ->getContent();
+
+        $this->assertStringContainsString('href="'.route('login.scouts').'"', $html);
+        $this->assertStringContainsString('href="'.route('login').'"', $html);
+    }
+
     public function test_subpages_mark_their_section(): void
     {
         $activity = Activity::factory()->create();

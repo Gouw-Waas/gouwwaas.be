@@ -56,7 +56,7 @@ class ScoutsLoginTest extends TestCase
     {
         $this->get('/login')
             ->assertOk()
-            ->assertSee('Groepsadmin login')
+            ->assertSee('Inloggen via de Groepsadmin')
             ->assertSee('images/groepsadmin-logo.jpg', false)
             ->assertSee(route('login.scouts'), false);
     }
@@ -135,14 +135,14 @@ class ScoutsLoginTest extends TestCase
 
         $this->get('/login/scouts/callback')
             ->assertRedirect('/login')
-            ->assertSessionHasErrors(['scouts' => 'We konden je functies niet ophalen bij Scouts en Gidsen Vlaanderen. Probeer het later opnieuw.']);
+            ->assertSessionHasErrors(['scouts' => 'We konden je functies niet ophalen bij de Groepsadmin. Probeer het later opnieuw.']);
 
         $this->assertGuest();
     }
 
     public function test_cancelled_or_invalid_keycloak_login_returns_to_login(): void
     {
-        $message = 'Inloggen met je scoutsaccount is niet gelukt. Probeer het opnieuw.';
+        $message = 'Inloggen via de Groepsadmin is niet gelukt. Probeer het opnieuw.';
 
         $provider = Mockery::mock();
         $provider->shouldReceive('user')->andThrow(new InvalidStateException);
@@ -188,7 +188,7 @@ class ScoutsLoginTest extends TestCase
 
         $this->get('/login/scouts/callback?state=x&code=y')
             ->assertRedirect('/login')
-            ->assertSessionHasErrors(['scouts' => 'Inloggen met je scoutsaccount is niet gelukt. Probeer het opnieuw.']);
+            ->assertSessionHasErrors(['scouts' => 'Inloggen via de Groepsadmin is niet gelukt. Probeer het opnieuw.']);
 
         Exceptions::assertReported(fn (\RuntimeException $e) => $e->getMessage() === 'invalid_client');
     }

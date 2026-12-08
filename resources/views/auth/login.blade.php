@@ -11,10 +11,6 @@
                 <p class="error" role="alert">{{ $message }}</p>
             @enderror
 
-            <a href="{{ route('login.scouts') }}" class="button button-block"><img src="{{ asset('images/groepsadmin-logo.jpg') }}" alt="" width="24" height="24" class="button-logo">Groepsadmin login</a>
-
-            <h2 class="form-heading">Beheerder zonder scoutsaccount</h2>
-
             <form method="POST" action="{{ route('login') }}" class="form">
                 @csrf
 
@@ -42,6 +38,10 @@
             </form>
 
             <p class="form-note"><a href="{{ route('password.request') }}">Wachtwoord vergeten?</a></p>
+
+            <p class="divider"><span>of</span></p>
+
+            <a href="{{ route('login.scouts') }}" class="button button-block"><img src="{{ asset('images/groepsadmin-logo.jpg') }}" alt="" width="24" height="24" class="button-logo">Inloggen via de Groepsadmin</a>
         </div>
     </section>
 @endsection

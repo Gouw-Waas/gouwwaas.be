@@ -26,21 +26,27 @@ class PrivacyAndErrorPagesTest extends TestCase
             ->assertSee('https://www.gegevensbeschermingsautoriteit.be', false);
     }
 
-    public function test_the_privacy_statement_explains_the_scoutsaccount_login(): void
+    public function test_the_privacy_statement_explains_the_groepsadmin_login(): void
     {
         $this->get('/privacy')->assertOk()
-            ->assertSee('scoutsaccount')
+            ->assertSee('Groepsadmin')
+            ->assertDontSee('scoutsaccount')
             ->assertSee('Van jou bewaren we niets buiten je sessie');
     }
 
-    public function test_the_login_page_puts_the_scoutsaccount_first(): void
+    public function test_the_login_page_has_the_form_then_a_divider_then_the_groepsadmin_button(): void
     {
         $html = $this->get('/login')->assertOk()
-            ->assertSee('Beheerder zonder scoutsaccount')
+            ->assertSee('Inloggen via de Groepsadmin')
+            ->assertSee('images/groepsadmin-logo.jpg', false)
+            ->assertDontSee('scoutsaccount')
             ->getContent();
 
-        $this->assertLessThan(strpos($html, 'Beheerder zonder scoutsaccount'), strpos($html, 'Groepsadmin login'));
-        $this->assertLessThan(strpos($html, 'Ingelogd blijven'), strpos($html, 'Beheerder zonder scoutsaccount'));
+        $form = strpos($html, 'Ingelogd blijven');
+        $divider = strpos($html, 'class="divider"');
+        $button = strpos($html, 'Inloggen via de Groepsadmin');
+        $this->assertLessThan($divider, $form);
+        $this->assertLessThan($button, $divider);
     }
 
     public function test_the_privacy_statement_is_linked_from_the_footer_and_the_registration_form(): void

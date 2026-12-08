@@ -19,7 +19,7 @@ use Throwable;
 
 class ScoutsLoginController extends Controller
 {
-    private const FAILED = 'Inloggen met je scoutsaccount is niet gelukt. Probeer het opnieuw.';
+    private const FAILED = 'Inloggen via de Groepsadmin is niet gelukt. Probeer het opnieuw.';
 
     public function redirect(): SymfonyRedirect
     {
@@ -51,7 +51,7 @@ class ScoutsLoginController extends Controller
         try {
             $functions = $directory->functionsFor($member->token);
         } catch (MemberDirectoryUnavailable) {
-            return $this->refuse($request, 'We konden je functies niet ophalen bij Scouts en Gidsen Vlaanderen. Probeer het later opnieuw.');
+            return $this->refuse($request, 'We konden je functies niet ophalen bij de Groepsadmin. Probeer het later opnieuw.');
         }
 
         $accounts = $access->accountsFor($functions);
