@@ -24,4 +24,17 @@ class LocalAdminSeederTest extends TestCase
         $this->assertSame(User::KIND_LOCAL, $admin->kind);
         $this->assertTrue(Hash::check('password', $admin->password));
     }
+
+    public function test_user_create_makes_a_local_fallback_admin(): void
+    {
+        $this->artisan('user:create', ['name' => 'Nood Admin', 'email' => 'nood@example.com'])
+            ->expectsQuestion('Password', 'a-long-secret-1')
+            ->expectsOutputToContain('Fallback admin nood@example.com created.')
+            ->assertSuccessful();
+
+        $user = User::where('email', 'nood@example.com')->firstOrFail();
+        $this->assertSame(User::KIND_LOCAL, $user->kind);
+        $this->assertTrue($user->is_admin);
+        $this->assertTrue(Hash::check('a-long-secret-1', $user->password));
+    }
 }
