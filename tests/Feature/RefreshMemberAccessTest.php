@@ -45,8 +45,11 @@ class RefreshMemberAccessTest extends TestCase
         });
     }
 
-    /** Logs in as B, a member with accounts A and B, then lets the check go stale. */
-    /** @return array{User, User} */
+    /**
+     * Logs in as B, a member with accounts A and B, then lets the check go stale.
+     *
+     * @return array{User, User}
+     */
     private function staleMemberOnB(): array
     {
         $a = $this->teamAccount('Account A', 'GROEPSLEIDER', 'O3000P');
@@ -132,6 +135,32 @@ class RefreshMemberAccessTest extends TestCase
         $this->travel(config('gouw.member_access_max_age') + 1)->minutes();
 
         $this->get('/profiel')->assertOk();
+
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_a_password_login_after_a_stale_member_session_is_left_alone(): void
+    {
+        [$a] = $this->staleMemberOnB();
+        $this->get('/profiel')->assertRedirect(route('login.scouts'));
+        $admin = User::factory()->local()->create(['email' => 'admin@example.test']);
+
+        $this->post('/login', ['email' => 'admin@example.test', 'password' => 'password']);
+
+        $this->assertAuthenticatedAs($admin);
+        $this->assertNull(session('member'));
+        $this->get('/profiel')->assertOk();
+        $this->assertAuthenticatedAs($admin);
+        $this->post('/account-kiezen', ['account' => $a->id])->assertRedirect(route('home'));
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_the_stale_check_only_applies_to_accounts_from_the_member_list(): void
+    {
+        $this->staleMemberOnB();
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->get('/profiel')->assertOk();
 
         $this->assertAuthenticatedAs($admin);
     }

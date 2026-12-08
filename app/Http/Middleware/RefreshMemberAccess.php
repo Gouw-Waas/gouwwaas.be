@@ -20,7 +20,7 @@ class RefreshMemberAccess
 
         $isPageVisit = $request->isMethod('GET') || $request->isMethod('HEAD');
 
-        if (! $isPageVisit || ! Auth::check() || ! MemberSession::isMember($session) || ! MemberSession::isStale($session)) {
+        if (! $isPageVisit || ! Auth::check() || ! MemberSession::isMember($session) || ! in_array((int) Auth::id(), MemberSession::accountIds($session), true) || ! MemberSession::isStale($session)) {
             return $next($request);
         }
 

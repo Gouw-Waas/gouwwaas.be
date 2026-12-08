@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Auth\MemberSession;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -35,6 +36,10 @@ class LoginController extends Controller
         }
 
         $request->session()->regenerate();
+
+        // A password login is no member login: drop whatever an earlier one left behind.
+        MemberSession::forget($request->session());
+        MemberSession::pullPreferredAccount($request->session());
 
         return redirect()->intended(route('home'));
     }
