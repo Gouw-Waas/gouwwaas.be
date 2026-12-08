@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Gebruikers/Teams')
+@section('title', 'Gebruikers & teams')
 
-{{-- Organisatie → Gebruikers/Teams (admins). Fallback admins are managed on the server and not listed. --}}
+{{-- Organisatie → Gebruikers & teams (admins). Fallback admins are managed on the server and not listed. --}}
 @section('content')
     <section class="page-header">
         <div class="container">

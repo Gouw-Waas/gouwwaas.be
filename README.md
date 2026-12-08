@@ -97,7 +97,7 @@ The site is in Dutch (`APP_LOCALE=nl`).
 the scouts Keycloak, client `O3000P`). Such a login only works for a **team account**
 (`users.kind = team`: a district, the gouw, ...). A team belongs to one **group**
 (`users.group_number`, e.g. `O3100D`) and lists **function codes** within that group (e.g.
-`DC`, `ADC`), set by an admin under Organisatie → Gebruikers/Teams. A member who holds one of
+`DC`, `ADC`), set by an admin under Organisatie → Gebruikers & teams. A member who holds one of
 those functions in that group in the Groepsadmin gets that account (and can switch if
 several match). Nothing about the member is stored in the database: name and check time
 live in the session, which is re-checked against the Groepsadmin every 8 hours
@@ -105,7 +105,7 @@ live in the session, which is re-checked against the Groepsadmin every 8 hours
 
 **Fallback admins** (`users.kind = local`) log in with e-mail and password. They exist only
 on the server, created with `php artisan user:create "Name" email` (not through the
-website) and are not listed on the Gebruikers/Teams screen. Any admin (`users.is_admin`)
+website) and are not listed on the Gebruikers & teams screen. Any admin (`users.is_admin`)
 manages the non-admin teams there; only a fallback admin can mark a team as admin or change
 an admin team.
 "Wachtwoord resetten" on a password account makes the current password unusable, logs the
