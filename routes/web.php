@@ -6,8 +6,10 @@ use App\Http\Controllers\Admin\ExternalCertificateController;
 use App\Http\Controllers\Admin\OrganisationController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\Auth\AccountChoiceController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Auth\ScoutsLoginController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DistrictController;
@@ -89,6 +91,18 @@ Route::post('/inschrijvingen/{registration}/betalen', [CheckoutController::class
 Route::post('/mollie/webhook', [CheckoutController::class, 'webhook'])
     ->middleware('throttle:60,1')
     ->name('mollie.webhook');
+
+// Logging in with the scouts account (Keycloak). Not behind `guest`: a member who is
+// already logged in can come back through here to be re-checked.
+Route::middleware('throttle:10,1')->group(function () {
+    Route::get('/login/scouts', [ScoutsLoginController::class, 'redirect'])->name('login.scouts');
+    Route::get('/login/scouts/callback', [ScoutsLoginController::class, 'callback'])->name('login.scouts.callback');
+});
+
+// Choosing between the accounts of a member. Not behind `auth`: a member with several
+// accounts has not chosen one yet. The controller only serves people with a member session.
+Route::get('/account-kiezen', [AccountChoiceController::class, 'show'])->name('account.choose');
+Route::post('/account-kiezen', [AccountChoiceController::class, 'store'])->name('account.switch');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');

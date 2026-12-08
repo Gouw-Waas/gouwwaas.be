@@ -7,6 +7,14 @@
         <div class="card form-card">
             <h1>Inloggen</h1>
 
+            @error('scouts')
+                <p class="error" role="alert">{{ $message }}</p>
+            @enderror
+
+            <a href="{{ route('login.scouts') }}" class="button button-block">Inloggen met je scoutsaccount</a>
+
+            <p class="form-note">Of log in met een e-mailadres en wachtwoord:</p>
+
             <form method="POST" action="{{ route('login') }}" class="form">
                 @csrf
 

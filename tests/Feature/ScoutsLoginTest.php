@@ -1,0 +1,179 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Auth\MemberDirectory;
+use App\Auth\MemberDirectoryUnavailable;
+use App\Auth\MemberFunction;
+use App\Auth\MemberSession;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
+use Laravel\Socialite\Two\User as SocialiteUser;
+use Mockery;
+use Tests\TestCase;
+
+class ScoutsLoginTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function teamAccount(string $name, string $function = 'GROEPSLEIDER', string $group = 'O3000P'): User
+    {
+        $user = User::factory()->create(['name' => $name]);
+        $user->functionLinks()->create(['group_number' => $group, 'function_code' => $function]);
+
+        return $user;
+    }
+
+    /** @param list<MemberFunction>|MemberDirectoryUnavailable $functions */
+    private function fakeKeycloak(array|MemberDirectoryUnavailable $functions, string $name = 'Sam Scout'): void
+    {
+        $member = (new SocialiteUser)->map(['name' => $name]);
+        $member->token = 'access-token';
+        $provider = Mockery::mock();
+        $provider->shouldReceive('user')->andReturn($member);
+        Socialite::shouldReceive('driver')->with('keycloak')->andReturn($provider);
+
+        $this->app->bind(MemberDirectory::class, fn () => new class($functions) implements MemberDirectory
+        {
+            /** @param list<MemberFunction>|MemberDirectoryUnavailable $functions */
+            public function __construct(private array|MemberDirectoryUnavailable $functions) {}
+
+            public function functionsFor(string $accessToken): array
+            {
+                if ($this->functions instanceof MemberDirectoryUnavailable) {
+                    throw $this->functions;
+                }
+
+                return $this->functions;
+            }
+        });
+    }
+
+    public function test_login_page_offers_the_scouts_login(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('Inloggen met je scoutsaccount')
+            ->assertSee(route('login.scouts'), false);
+    }
+
+    public function test_member_with_one_matching_account_is_logged_in_as_it(): void
+    {
+        $team = $this->teamAccount('Groepsleiding Waas');
+        $this->fakeKeycloak([new MemberFunction('O3000P', 'GROEPSLEIDER')]);
+        $users = User::count();
+
+        $response = $this->get('/login/scouts/callback');
+
+        $response->assertRedirect(route('home'));
+        $response->assertCookieMissing(auth()->getRecallerName());
+        $this->assertAuthenticatedAs($team);
+        $this->assertSame('Sam Scout', session('member.name'));
+        $this->assertSame($users, User::count());
+    }
+
+    public function test_member_with_several_accounts_chooses_one(): void
+    {
+        $this->teamAccount('Account A');
+        $b = $this->teamAccount('Account B', 'DISTRICTSCOMMISSARIS', 'O3001G');
+        $this->fakeKeycloak([new MemberFunction('O3000P', 'GROEPSLEIDER'), new MemberFunction('O3001G', 'DISTRICTSCOMMISSARIS')]);
+
+        $this->get('/login/scouts/callback')->assertRedirect(route('account.choose'));
+        $this->assertGuest();
+
+        $this->get('/account-kiezen')->assertOk()->assertSee('Account A')->assertSee('Account B');
+        $this->post('/account-kiezen', ['account' => $b->id])->assertRedirect(route('home'));
+        $this->assertAuthenticatedAs($b);
+    }
+
+    public function test_member_can_switch_between_their_accounts(): void
+    {
+        $a = $this->teamAccount('Account A');
+        $b = $this->teamAccount('Account B', 'DISTRICTSCOMMISSARIS', 'O3001G');
+        $this->fakeKeycloak([new MemberFunction('O3000P', 'GROEPSLEIDER'), new MemberFunction('O3001G', 'DISTRICTSCOMMISSARIS')]);
+        $this->get('/login/scouts/callback');
+        $this->post('/account-kiezen', ['account' => $a->id]);
+        $sessionId = session()->getId();
+
+        $this->post('/account-kiezen', ['account' => $b->id]);
+
+        $this->assertAuthenticatedAs($b);
+        $this->assertNotSame($sessionId, session()->getId());
+    }
+
+    public function test_switching_to_an_account_outside_the_list_is_refused(): void
+    {
+        $a = $this->teamAccount('Account A');
+        $admin = User::factory()->admin()->create();
+        $this->fakeKeycloak([new MemberFunction('O3000P', 'GROEPSLEIDER')]);
+        $this->get('/login/scouts/callback');
+
+        $this->post('/account-kiezen', ['account' => $admin->id])->assertForbidden();
+
+        $this->assertAuthenticatedAs($a);
+    }
+
+    public function test_member_without_matching_functions_is_refused(): void
+    {
+        $this->teamAccount('Account A');
+        $this->fakeKeycloak([new MemberFunction('X9999Z', 'LID')]);
+
+        $this->followingRedirects()
+            ->get('/login/scouts/callback')
+            ->assertSee('Je hebt geen functie in de gouw of een district die toegang geeft tot deze website.');
+
+        $this->assertGuest();
+    }
+
+    public function test_member_api_failure_refuses_login(): void
+    {
+        $this->fakeKeycloak(new MemberDirectoryUnavailable('down'));
+
+        $this->get('/login/scouts/callback')
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors(['scouts' => 'We konden je functies niet ophalen bij Scouts en Gidsen Vlaanderen. Probeer het later opnieuw.']);
+
+        $this->assertGuest();
+    }
+
+    public function test_cancelled_or_invalid_keycloak_login_returns_to_login(): void
+    {
+        $message = 'Inloggen met je scoutsaccount is niet gelukt. Probeer het opnieuw.';
+
+        $provider = Mockery::mock();
+        $provider->shouldReceive('user')->andThrow(new InvalidStateException);
+        Socialite::shouldReceive('driver')->with('keycloak')->andReturn($provider);
+        $this->get('/login/scouts/callback?state=x&code=y')
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors(['scouts' => $message]);
+
+        $this->get('/login/scouts/callback?error=access_denied')
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors(['scouts' => $message]);
+
+        $this->assertGuest();
+    }
+
+    public function test_password_users_are_not_offered_the_account_choice(): void
+    {
+        $this->actingAs(User::factory()->local()->create())
+            ->get('/account-kiezen')
+            ->assertRedirect(route('home'));
+    }
+
+    public function test_member_session_keeps_the_preferred_account_apart_and_knows_when_it_is_stale(): void
+    {
+        $session = app('session.store');
+
+        MemberSession::rememberCurrentAccount($session, 7);
+        MemberSession::start($session, 'Sam', [7, 8]);
+        $this->assertFalse(MemberSession::isStale($session));
+        $this->assertSame(7, MemberSession::pullPreferredAccount($session));
+        $this->assertNull(MemberSession::pullPreferredAccount($session));
+
+        $this->travel(config('gouw.member_access_max_age') + 1)->minutes();
+        $this->assertTrue(MemberSession::isStale($session));
+    }
+}
