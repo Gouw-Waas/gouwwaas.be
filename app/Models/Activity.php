@@ -110,7 +110,8 @@ class Activity extends Model
     }
 
     /**
-     * The group responsible for the activity ("Verantwoordelijke organisator" on the certificate).
+     * The group responsible for the activity ("Verantwoordelijke organisator" on the certificate;
+     * optional, see organiserLabel).
      *
      * @return BelongsTo<ScoutGroup, $this>
      */
@@ -297,11 +298,20 @@ class Activity extends Model
     }
 
     /**
-     * What a certificate needs besides the vormingsuren: the responsible group and the training lead.
+     * What a certificate needs besides the vormingsuren: the training lead (the group is optional).
      */
     public function hasCertificateDetails(): bool
     {
-        return $this->organiserGroup !== null && $this->trainingLeadLabel() !== null;
+        return $this->trainingLeadLabel() !== null;
+    }
+
+    /**
+     * "Verantwoordelijke organisator" on the certificate: the responsible group, or without one
+     * the training lead itself.
+     */
+    public function organiserLabel(): ?string
+    {
+        return $this->organiserGroup->name ?? $this->trainingLeadLabel();
     }
 
     /**

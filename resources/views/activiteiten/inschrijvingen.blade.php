@@ -59,7 +59,7 @@
         @else
             @if ($activity->hasCertificates() && ! $activity->hasCertificateDetails())
                 <p class="flash flash-warning">
-                    Kies bij deze activiteit nog de verantwoordelijke groep en de vormingsverantwoordelijke (<a href="{{ route('activiteiten.edit', $activity) }}">Bewerken</a>): die staan op het attest.
+                    Kies bij deze activiteit nog de vormingsverantwoordelijke (<a href="{{ route('activiteiten.edit', $activity) }}">Bewerken</a>): die staat op het attest.
                 </p>
             @endif
             @if ($activity->hasCertificates())

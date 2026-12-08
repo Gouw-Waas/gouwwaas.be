@@ -188,16 +188,27 @@ class ActivityTest extends TestCase
         $this->assertSame(0, Activity::count());
     }
 
-    public function test_vormingsuren_need_a_group_and_training_lead(): void
+    public function test_vormingsuren_need_a_training_lead_but_not_a_group(): void
     {
-        $this->actingAs(User::factory()->create())
-            ->post('/activiteiten', $this->payload(['training_hours' => '3']))
-            ->assertSessionHasErrors([
-                'organiser_group_id' => 'Kies de verantwoordelijke groep: die staat op het attest.',
-                'training_lead' => 'Kies de vormingsverantwoordelijke: die staat op het attest.',
-            ]);
+        $user = User::factory()->create();
 
+        $this->actingAs($user)
+            ->post('/activiteiten', $this->payload(['training_hours' => '3']))
+            ->assertSessionHasErrors(['training_lead' => 'Kies de vormingsverantwoordelijke: die staat op het attest.'])
+            ->assertSessionDoesntHaveErrors('organiser_group_id');
         $this->assertSame(0, Activity::count());
+
+        $this->actingAs($user)->post('/activiteiten', $this->payload(['title' => 'Cursus', 'training_hours' => '3', 'training_lead' => 'gouw']));
+        $activity = Activity::where('title', 'Cursus')->firstOrFail();
+        $this->assertNull($activity->organiser_group_id);
+        $this->assertTrue($activity->hasCertificateDetails());
+        $this->assertSame('Gouw Waas', $activity->organiserLabel());
+    }
+
+    public function test_vorming_fields_have_their_own_section(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/activiteiten/nieuw')
+            ->assertSeeInOrder(['Over de activiteit', 'Maximum aantal deelnemers', '<h2>Vorming</h2>', 'Vormingsuren', 'Vormingsverantwoordelijke', 'Verantwoordelijke groep', 'Inschrijvingsformulier'], false);
     }
 
     public function test_deadline_must_be_before_the_start_and_dropdowns_need_options(): void

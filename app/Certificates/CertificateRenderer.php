@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 /**
  * Participation certificates as PDF, in the format of a "Bewijs van deelname aan vorming in het
  * jeugdwerk": issued by Scouts en Gidsen Vlaanderen (config('gouw.certificate')), with the
- * activity's responsible group and training lead, a unique ID (CertificateId), the stamp (see
+ * activity's training lead and (optional) responsible group, a unique ID (CertificateId), the stamp (see
  * Stamp) and room for the participant's signature.
  */
 class CertificateRenderer
@@ -30,7 +30,7 @@ class CertificateRenderer
         }
 
         if (! $activity->hasCertificateDetails()) {
-            throw new CertificateUnavailable('Kies eerst de verantwoordelijke groep en de vormingsverantwoordelijke bij deze activiteit (Bewerken).');
+            throw new CertificateUnavailable('Kies eerst de vormingsverantwoordelijke bij deze activiteit (Bewerken).');
         }
 
         if ($problem = $this->problems()[0] ?? null) {

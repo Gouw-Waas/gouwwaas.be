@@ -195,8 +195,9 @@ only show when some registration involves money (not the activity's current pric
 field on the activity form, whole or half hours) gives attendees a one-page PDF
 certificate in the format of a "Bewijs van deelname aan vorming in het jeugdwerk": Scouts en
 Gidsen Vlaanderen as organiser (`config/gouw.php`, `certificate`), the activity, the
-responsible group (a group from /districten) and the *vormingsverantwoordelijke* (the gouw or
-a district), both required on the activity form once it has vormingsuren, hours, nights
+*vormingsverantwoordelijke* (the gouw or a district, required once the activity has
+vormingsuren) and the responsible group (optional, a group from /districten; without one the
+vormingsverantwoordelijke is also the organiser), hours, nights
 (counted from the dates), ISO dates, the participant's name, e-mail and price paid, the stamp
 and room for the participant's signature. Its *Unieke ID* (`CertificateId`, e.g.
 `SG7K2QMXV`) is an HMAC with the app key over everything printed on it, so nothing is stored:
@@ -212,12 +213,12 @@ layout in `resources/views/attesten/attest.blade.php`.
 **Certificate stamp.** Admins upload the stamp (PNG) on Organisatie → Attest
 (`/organisatie/attest`); it is stored on the private disk at
 `storage/app/private/attesten/stempel.png`. The page also has a preview. Without a stamp, or
-without a responsible group and vormingsverantwoordelijke on the activity, no certificates
+without a vormingsverantwoordelijke on the activity, no certificates
 can be made and the overview says why.
 
 **External certificates.** When a group or district organised the activity and the gouw only
 provides the certificates, admins use Organisatie → Extern attest (`/organisatie/extern-attest`):
-activity details (title, responsible group, vormingsverantwoordelijke, dates, vormingsuren, price) and a
+activity details (title, vormingsverantwoordelijke, optional responsible group, dates, vormingsuren, price) and a
 list of participants, pasted or as a CSV upload (name and e-mail per line, `;` or `,`, either
 order; an Excel export with a header works). Every line is checked before anything is sent.
 Each participant gets the same certificate mail.

@@ -44,7 +44,7 @@ class ExternalCertificateController extends Controller
         $hoursMessage = 'Vul een aantal uren in, bv. 3 of 7,5.';
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'organiser_group_id' => ['required', 'integer', Rule::exists('scout_groups', 'id')],
+            'organiser_group_id' => ['nullable', 'integer', Rule::exists('scout_groups', 'id')],
             'training_lead' => ['required', Rule::in(array_keys(Activity::trainingLeads()))],
             'starts_on' => ['required', 'date_format:Y-m-d'],
             'ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
@@ -105,7 +105,7 @@ class ExternalCertificateController extends Controller
             'starts_at' => $startsAt,
             'ends_at' => filled($validated['ends_on'] ?? null) ? Carbon::createFromFormat('Y-m-d', $validated['ends_on'])->startOfDay() : null,
             'training_hours' => (float) str_replace(',', '.', $validated['training_hours']),
-            'organiser_group_id' => (int) $validated['organiser_group_id'],
+            'organiser_group_id' => filled($validated['organiser_group_id'] ?? null) ? (int) $validated['organiser_group_id'] : null,
             'training_lead' => $validated['training_lead'],
         ]);
         $activity->slug = Str::slug($activity->title) ?: 'activiteit';

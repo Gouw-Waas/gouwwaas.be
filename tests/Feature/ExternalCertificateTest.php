@@ -121,10 +121,17 @@ class ExternalCertificateTest extends TestCase
         $this->assertSame($first[1], $second[1]);
     }
 
-    public function test_group_lead_and_price_required(): void
+    public function test_group_is_optional(): void
     {
-        $this->send(['organiser_group_id' => '', 'training_lead' => 'nergens', 'price' => ''])
-            ->assertSessionHasErrors(['organiser_group_id', 'training_lead', 'price']);
+        $this->send(['organiser_group_id' => ''])->assertSessionHasNoErrors();
+
+        $this->assertStringContainsString('Verantwoordelijke organisator District Lelie', $this->sentHtml());
+    }
+
+    public function test_lead_and_price_required_and_group_must_exist(): void
+    {
+        $this->send(['training_lead' => 'nergens', 'price' => ''])
+            ->assertSessionHasErrors(['training_lead', 'price']);
         $this->send(['organiser_group_id' => 999999])->assertSessionHasErrors('organiser_group_id');
 
         $this->send(['price' => 'tien euro'])->assertSessionHasErrors('price');

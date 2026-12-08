@@ -41,7 +41,7 @@
         <tr><td class="label">Adres</td><td>{{ $issuer['address'] }}</td></tr>
         <tr class="section"><td colspan="2">Gegevens vorming</td></tr>
         <tr><td class="label">Naam van vormingsevenement</td><td>{{ $activity->title }}</td></tr>
-        <tr><td class="label">Verantwoordelijke organisator</td><td>{{ $activity->organiserGroup?->name }}</td></tr>
+        <tr><td class="label">Verantwoordelijke organisator</td><td>{{ $activity->organiserLabel() }}</td></tr>
         <tr><td class="label">Aantal uren vorming</td><td>{{ $hours }}</td></tr>
         <tr><td class="label">Aantal overnachtingen</td><td>{{ $activity->nights() }}</td></tr>
         <tr><td class="label">Vormingsverantwoordelijke</td><td>{{ $activity->trainingLeadLabel() }}</td></tr>

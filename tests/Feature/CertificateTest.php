@@ -84,6 +84,15 @@ class CertificateTest extends TestCase
         $this->assertStringContainsString('data:image/png;base64,', $this->renderer()->html($this->zoe));
     }
 
+    public function test_without_a_group_the_training_lead_is_the_organiser(): void
+    {
+        $this->activity->update(['organiser_group_id' => null]);
+
+        $text = $this->text($this->zoe->fresh());
+        $this->assertStringContainsString('Verantwoordelijke organisator District Lelie', $text);
+        $this->assertStringContainsString('Vormingsverantwoordelijke District Lelie', $text);
+    }
+
     public function test_gouw_as_training_lead_and_one_hour(): void
     {
         $this->activity->update(['training_lead' => 'gouw', 'training_hours' => 1]);
@@ -169,8 +178,8 @@ class CertificateTest extends TestCase
         Storage::disk(Stamp::DISK)->put(Stamp::PATH, base64_decode(self::PNG));
         $this->activity->update(['training_lead' => null]);
         $this->actingAs($organiser)->from('/vorige')->get($this->url($this->zoe))
-            ->assertSessionHasErrors(['certificate' => 'Kies eerst de verantwoordelijke groep en de vormingsverantwoordelijke bij deze activiteit (Bewerken).']);
+            ->assertSessionHasErrors(['certificate' => 'Kies eerst de vormingsverantwoordelijke bij deze activiteit (Bewerken).']);
         $this->actingAs($organiser)->get("/activiteiten/{$this->activity->slug}/inschrijvingen")
-            ->assertSee('Kies bij deze activiteit nog de verantwoordelijke groep');
+            ->assertSee('Kies bij deze activiteit nog de vormingsverantwoordelijke');
     }
 }
