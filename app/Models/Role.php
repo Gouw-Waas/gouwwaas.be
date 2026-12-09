@@ -13,7 +13,7 @@ use Illuminate\Http\UploadedFile;
  *
  * - bureau:   the three gouwbureau functions, fixed in config('gouw.bureau')
  * - adjunct:  free to create, rename and delete
- * - district: one per district in config('gouw.districts')
+ * - district: one per district (App\Models\District)
  *
  * Fixed functions keep their title and order from the config; only their description,
  * contact details and people are edited. A function without people shows "Gezocht!".
@@ -76,9 +76,8 @@ class Role extends Model
             $definitions[self::BUREAU.':'.$key] = ['category' => self::BUREAU, 'key' => $key, 'title' => $title, 'description' => $description, 'position' => $position];
         }
 
-        foreach (array_keys(config('gouw.districts')) as $position => $key) {
-            $title = 'District '.config("gouw.districts.{$key}.name");
-            $definitions[self::DISTRICT.':'.$key] = ['category' => self::DISTRICT, 'key' => $key, 'title' => $title, 'description' => null, 'position' => $position];
+        foreach (District::ordered()->values() as $position => $district) {
+            $definitions[self::DISTRICT.':'.$district->key] = ['category' => self::DISTRICT, 'key' => $district->key, 'title' => 'District '.$district->name, 'description' => null, 'position' => $position];
         }
 
         return $definitions;

@@ -24,8 +24,8 @@ class SiteTest extends TestCase
     {
         $response = $this->get('/districten')->assertOk();
 
-        foreach (config('gouw.districts') as $district) {
-            $response->assertSee('District '.$district['name']);
+        foreach (\App\Models\District::ordered() as $district) {
+            $response->assertSee('District '.$district->name);
         }
 
         foreach (ScoutGroup::all() as $group) {

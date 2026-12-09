@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\ScoutGroup;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
@@ -51,8 +52,7 @@ class DistrictBoundaries
     /** @return array<string, array<mixed>> */
     private static function read(string $file): array
     {
-        /** @var array<string, array{name: string, color: string}> $districts */
-        $districts = config('gouw.districts');
+        $districts = ScoutGroup::districts();
         $keys = [];
         foreach ($districts as $key => $district) {
             $keys[Str::lower($district['name'])] = $key;
