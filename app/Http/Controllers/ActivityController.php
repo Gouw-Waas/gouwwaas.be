@@ -76,7 +76,7 @@ class ActivityController extends Controller
         $activity->rememberMinimal($request->session());
 
         return view('activiteiten.show', [
-            'activity' => $activity->load(['fields', 'organiserGroup']),
+            'activity' => $activity->load(['fields', 'user']),
             'minimal' => true,
         ]);
     }

@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Activity;
+use App\Models\District;
 use App\Models\Organisation;
 use App\Models\Registration;
 use App\Models\ScoutGroup;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -46,13 +48,14 @@ class MinimalActivityPageTest extends TestCase
             ->assertDontSee('noindex');
     }
 
-    public function test_the_organising_group_shows_its_name_logo_and_website(): void
+    public function test_a_team_of_a_group_shows_the_groups_name_logo_and_website(): void
     {
         Storage::fake(ScoutGroup::LOGO_DISK);
         Storage::disk(ScoutGroup::LOGO_DISK)->put('logos/groepen/testdorp.png', 'png');
         $group = $this->group(['website' => 'https://www.scoutstestdorp.be/']);
         $group->forceFill(['logo_path' => 'logos/groepen/testdorp.png'])->save();
-        $activity = Activity::factory()->create(['organiser_group_id' => $group->id]);
+        $team = User::factory()->create(['group_number' => 'T9902X']);
+        $activity = Activity::factory()->for($team)->create();
 
         $this->get("/activiteiten/{$activity->slug}/minimal")
             ->assertSeeInOrder(['Georganiseerd door', 'Scouts Testdorp'])
@@ -62,16 +65,39 @@ class MinimalActivityPageTest extends TestCase
             ->assertDontSee('images/logo-200.webp', false);
     }
 
-    public function test_without_a_group_the_training_lead_or_the_organisation_organises(): void
+    public function test_the_responsible_group_for_the_certificate_is_not_the_organiser(): void
     {
-        $withLead = Activity::factory()->create(['training_lead' => 'durme']);
-        $this->get("/activiteiten/{$withLead->slug}/minimal")
-            ->assertSeeInOrder(['Georganiseerd door', 'District Durme'])
-            ->assertSee('images/logo-200.webp', false);
+        $group = $this->group();
+        $activity = Activity::factory()->for(User::factory()->passwordUser())->create(['organiser_group_id' => $group->id, 'training_lead' => 'durme']);
 
-        $plain = Activity::factory()->create();
-        $this->get("/activiteiten/{$plain->slug}/minimal")
-            ->assertSeeInOrder(['Georganiseerd door', Organisation::current()->name]);
+        $this->get("/activiteiten/{$activity->slug}/minimal")
+            ->assertSeeInOrder(['Georganiseerd door', Organisation::current()->name])
+            ->assertDontSee('Scouts Testdorp')
+            ->assertDontSee('District Durme');
+    }
+
+    public function test_a_team_of_a_district_shows_the_district(): void
+    {
+        $code = District::where('key', 'klaas')->value('code');
+        $activity = Activity::factory()->for(User::factory()->state(['group_number' => $code]))->create();
+
+        $this->get("/activiteiten/{$activity->slug}/minimal")
+            ->assertSeeInOrder(['Georganiseerd door', 'District '.District::where('key', 'klaas')->value('name')]);
+    }
+
+    public function test_other_accounts_show_the_organisation(): void
+    {
+        $organisation = Organisation::current()->name;
+
+        // A password account, an admin, and a team whose number matches no group or district.
+        foreach ([User::factory()->passwordUser(), User::factory()->local(), User::factory()->state(['group_number' => 'Z9999Z'])] as $user) {
+            $activity = Activity::factory()->for($user)->create();
+
+            $this->get("/activiteiten/{$activity->slug}/minimal")
+                ->assertSeeInOrder(['Georganiseerd door', $organisation])
+                ->assertSee('images/logo-200.webp', false)
+                ->assertSee('href="'.route('home').'"', false);
+        }
     }
 
     public function test_the_registration_page_stays_minimal_after_coming_in_through_it(): void

@@ -1,17 +1,16 @@
-{{-- Top of a minimal activity page: who organises it. A group shows its own logo and website;
-     without a group, the training lead (or the organisation) with the site's logo. --}}
-@php($group = $activity->organiserGroup)
-@php($logo = $group ? $group->logoUrl() : asset('images/logo-200.webp'))
+{{-- Top of a minimal activity page: who organises it (Activity::organiser): the group or district
+     of the team account that created it, with its logo and website, else the organisation. --}}
+@php($organiser = $activity->organiser())
 <header class="minimal-header">
     <div class="container minimal-header-inner">
-        @if ($logo)
-            <img src="{{ $logo }}" alt="" class="minimal-header-logo" height="56">
+        @if ($organiser['logo'])
+            <img src="{{ $organiser['logo'] }}" alt="" class="minimal-header-logo" height="56">
         @endif
         <div class="minimal-header-text">
             <span class="minimal-header-label">Georganiseerd door</span>
-            <strong class="minimal-header-name">{{ $activity->organiserName() }}</strong>
-            @if ($group?->website)
-                <a href="{{ $group->website }}" target="_blank" rel="noopener" class="minimal-header-link">{{ $group->websiteLabel() }}</a>
+            <strong class="minimal-header-name">{{ $organiser['name'] }}</strong>
+            @if ($organiser['website'])
+                <a href="{{ $organiser['website'] }}" target="_blank" rel="noopener" class="minimal-header-link">{{ $organiser['website_label'] ?? $organiser['website'] }}</a>
             @endif
         </div>
     </div>

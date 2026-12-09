@@ -30,7 +30,7 @@ class CheckoutController extends Controller
             $paymentError = true;
         }
 
-        $activity = $registration->activity->load(['fields', 'organiserGroup']);
+        $activity = $registration->activity->load(['fields', 'user']);
 
         return view('activiteiten.inschrijving', [
             'registration' => $registration,

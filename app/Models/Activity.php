@@ -346,12 +346,46 @@ class Activity extends Model
     }
 
     /**
-     * Who organises the activity, for the bar on the minimal page: the responsible group, else the
-     * training lead (gouw or district), else the organisation itself.
+     * Who organises the activity, for the bar on the minimal page: the group (or district) of the
+     * team account that created it, else the organisation itself. Not the responsible group on the
+     * certificate (organiserGroup), which is about vorming.
+     *
+     * @return array{name: string, logo: string|null, website: string|null, website_label: string|null}
      */
-    public function organiserName(): string
+    public function organiser(): array
     {
-        return $this->organiserLabel() ?? Organisation::current()->name;
+        $number = $this->user?->isTeam() ? strtoupper((string) $this->user->group_number) : '';
+
+        if ($number !== '') {
+            $group = ScoutGroup::query()->whereRaw('upper(number) = ?', [$number])->first();
+
+            if ($group) {
+                return [
+                    'name' => $group->name,
+                    'logo' => $group->logoUrl(),
+                    'website' => $group->website,
+                    'website_label' => $group->websiteLabel(),
+                ];
+            }
+
+            $district = District::query()->whereRaw('upper(code) = ?', [$number])->first();
+
+            if ($district) {
+                return [
+                    'name' => 'District '.$district->name,
+                    'logo' => $district->logoUrl(),
+                    'website' => null,
+                    'website_label' => null,
+                ];
+            }
+        }
+
+        return [
+            'name' => Organisation::current()->name,
+            'logo' => asset('images/logo-200.webp'),
+            'website' => route('home'),
+            'website_label' => preg_replace('/^www\./', '', (string) parse_url(route('home'), PHP_URL_HOST)) ?: null,
+        ];
     }
 
     /**
