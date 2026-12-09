@@ -96,7 +96,7 @@ class MinimalActivityPageTest extends TestCase
             $this->get("/activiteiten/{$activity->slug}/minimal")
                 ->assertSeeInOrder(['Georganiseerd door', $organisation])
                 ->assertSee('images/logo-200.webp', false)
-                ->assertSee('href="'.route('home').'"', false);
+                ->assertDontSee('minimal-header-link', false);
         }
     }
 
@@ -146,12 +146,13 @@ class MinimalActivityPageTest extends TestCase
         $this->get("/activiteiten/{$activity->slug}")->assertDontSee($link, false);
 
         $this->actingAs($activity->user)->get("/activiteiten/{$activity->slug}")
-            ->assertSee('Link om te delen')
-            ->assertSee('value="'.$link.'"', false);
+            ->assertSee('href="'.$link.'"', false)
+            ->assertSee('data-copy-link', false)
+            ->assertSee('Deelbare link');
 
         // Not on the minimal page itself, not even for the organiser.
         $this->actingAs($activity->user)->get("/activiteiten/{$activity->slug}/minimal")
-            ->assertDontSee('Link om te delen')
+            ->assertDontSee('Deelbare link')
             ->assertDontSee('Bewerken');
     }
 }

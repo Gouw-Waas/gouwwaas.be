@@ -53,15 +53,8 @@
                 <div class="owner-actions">
                     <a href="{{ route('activiteiten.inschrijvingen', $activity) }}" class="button button-small">Inschrijvingen ({{ $activity->registrations()->confirmed()->count() }})</a>
                     <a href="{{ route('activiteiten.edit', $activity) }}" class="button button-ghost button-small">Bewerken</a>
-                </div>
-                {{-- To promote the activity: the same page without the rest of the site. --}}
-                <div class="share-link">
-                    <label for="minimal-url">Link om te delen <span class="muted">(zonder de rest van de site)</span></label>
-                    <div class="share-link-row">
-                        <input id="minimal-url" type="text" value="{{ route('activiteiten.minimal', $activity) }}" readonly data-select-on-focus>
-                        <button type="button" class="button button-ghost button-small" data-copy="#minimal-url" data-copied-label="Gekopieerd">Kopiëren</button>
-                        <a href="{{ route('activiteiten.minimal', $activity) }}" target="_blank" rel="noopener" class="button button-ghost button-small">Bekijken</a>
-                    </div>
+                    {{-- To promote the activity: the same page without the rest of the site. Copies the link and opens it. --}}
+                    <a href="{{ route('activiteiten.minimal', $activity) }}" target="_blank" rel="noopener" class="button button-ghost button-small" data-copy-link title="Kopieert de link naar deze pagina zonder de rest van de site, en opent ze">Deelbare link</a>
                 </div>
             @endif
         </div>

@@ -383,8 +383,8 @@ class Activity extends Model
         return [
             'name' => Organisation::current()->name,
             'logo' => asset('images/logo-200.webp'),
-            'website' => route('home'),
-            'website_label' => preg_replace('/^www\./', '', (string) parse_url(route('home'), PHP_URL_HOST)) ?: null,
+            'website' => null,
+            'website_label' => null,
         ];
     }
 
