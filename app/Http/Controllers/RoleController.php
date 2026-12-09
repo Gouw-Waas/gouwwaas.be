@@ -9,10 +9,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * "Wie is wie": everyone can view it, admins edit the functions and their people.
+ * "Wie is wie": everyone can view it; admins, the linked account and the district's team
+ * edit a function and its people (RolePolicy).
  */
 class RoleController extends Controller
 {
@@ -51,10 +54,11 @@ class RoleController extends Controller
         [$attributes, $members, $photos] = $this->validated($request, $role);
 
         $role = DB::transaction(function () use ($attributes, $members, $photos) {
-            $role = Role::create($attributes + [
+            $role = new Role(Arr::except($attributes, 'user_id') + [
                 'category' => Role::ADJUNCT,
                 'position' => (int) Role::where('category', Role::ADJUNCT)->max('position') + 1,
             ]);
+            $role->forceFill(Arr::only($attributes, 'user_id'))->save();
             $role->syncMembers($members, $photos);
 
             return $role;
@@ -65,15 +69,19 @@ class RoleController extends Controller
 
     public function edit(Role $role): View
     {
+        Gate::authorize('update', $role);
+
         return view('wie-is-wie.form', ['role' => $role->load('members')]);
     }
 
     public function update(Request $request, Role $role): RedirectResponse
     {
+        Gate::authorize('update', $role);
+
         [$attributes, $members, $photos] = $this->validated($request, $role);
 
         DB::transaction(function () use ($role, $attributes, $members, $photos) {
-            $role->update($attributes);
+            $role->forceFill(Arr::only($attributes, 'user_id'))->update(Arr::except($attributes, 'user_id'));
             $role->syncMembers($members, $photos);
         });
 
@@ -107,6 +115,10 @@ class RoleController extends Controller
 
         $validated = $request->validate([
             'title' => $role->isAdjunct() ? ['required', 'string', 'max:255'] : ['prohibited'],
+            // The linked account: admins only. Others may not even send the field.
+            'user_id' => Gate::allows('link', Role::class)
+                ? ['nullable', 'integer', Rule::exists('users', 'id')->whereIn('kind', Role::LINKABLE_KINDS)]
+                : ['missing'],
             'description' => ['nullable', 'string', 'max:5000'],
             'email' => ['nullable', 'email', 'max:255'],
             'instagram' => ['nullable', 'url:http,https', 'max:255'],
@@ -128,6 +140,8 @@ class RoleController extends Controller
             'members.*.photo.max' => 'De foto mag maximaal 5 MB groot zijn.',
             'members.*.photo.uploaded' => 'De foto kon niet worden opgeladen. Probeer een kleinere foto.',
             'instagram.url' => 'Vul een Instagram-link of -gebruikersnaam in.',
+            'user_id.exists' => 'Kies een team of gebruiker.',
+            'user_id.missing' => 'Alleen beheerders kiezen wie deze functie mag bewerken.',
         ], [
             'title' => 'naam van de functie',
             'description' => 'beschrijving',
@@ -143,6 +157,10 @@ class RoleController extends Controller
 
         if ($role->isAdjunct()) {
             $attributes['title'] = trim($validated['title']);
+        }
+
+        if (array_key_exists('user_id', $validated)) {
+            $attributes['user_id'] = $validated['user_id'] === null ? null : (int) $validated['user_id'];
         }
 
         $members = $validated['members'] ?? [];

@@ -8,6 +8,7 @@ use App\Models\ScoutGroup;
 use App\Support\DistrictBoundaries;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /**
@@ -28,6 +29,7 @@ class DistrictController extends Controller
             'groups' => $groups->get($key, collect()),
             'team' => $teams->get($key),
             'logo' => $records->get($key)?->logoUrl(),
+            'record' => $records->get($key),
         ]);
 
         // What the map script needs; the sidebar panels themselves are rendered in the view.
@@ -64,12 +66,16 @@ class DistrictController extends Controller
      */
     public function edit(string $district): View
     {
-        return view('districten.district-form', ['district' => District::forKey($district)]);
+        $district = District::forKey($district);
+        Gate::authorize('update', $district);
+
+        return view('districten.district-form', ['district' => $district]);
     }
 
     public function update(Request $request, string $district): RedirectResponse
     {
         $district = District::forKey($district);
+        Gate::authorize('update', $district);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],

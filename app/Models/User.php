@@ -104,7 +104,7 @@ class User extends Authenticatable
     /** Admins look after every district. */
     public function managesDistrict(string $key): bool
     {
-        return $this->is_admin || in_array($key, $this->districtKeys(), true);
+        return (bool) $this->is_admin || in_array($key, $this->districtKeys(), true);
     }
 
     /** @return HasMany<AccountFunction, $this> */
