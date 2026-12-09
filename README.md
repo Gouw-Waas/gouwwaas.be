@@ -102,7 +102,10 @@ Groepsadmin, never both (`users.kind`):
   e-mails a new link.
 - **Team** (`team`): members log in with their scouts account (*Groepsadmin login*, via the
   scouts Keycloak, client `O3000P`). A team belongs to one **group** (`users.group_number`,
-  e.g. `O3100D`) and lists **function codes** within that group (e.g. `DC`, `ADC`). A member
+  e.g. `O3100D`) and lists **function codes** within that group (e.g. `DC`, `ADC`). The team
+  form suggests the codes the website knows (the organisation, the districts and the scouting
+  groups) and warns, without blocking, about any other code; the list marks such a team with
+  an orange "!". A team for a group outside the gouw is fine. A member
   who holds one of those functions in that group gets that account (and can switch if several
   match). Nothing about the member is stored in the database: name and check time live in the
   session, which is re-checked against the Groepsadmin every 8 hours (`MEMBER_ACCESS_MAX_AGE`,
@@ -244,8 +247,8 @@ without the address. Failed participants are put back in the form so a resend re
 once the form has been shown again.) At most 100 participants per send, so a send stays well
 within a proxy timeout; the button is disabled once confirmed, so a double click can't send twice.
 
-**Organisation details.** The name, building, address and e-mail of the
-organisation are edited by admins on Organisatie → Gegevens (`/organisatie`) and stored
+**Organisation details.** The name, Groepsadmin code (e.g. O3000P), building, address and
+e-mail of the organisation are edited by admins on Organisatie → Gegevens (`/organisatie`) and stored
 in the one-row `organisation` table (`App\Models\Organisation::current()`). They are
 used on certificates, as reply-to address of certificate mails, in the footer, on the
 privacy page and as the location placeholder. Until an admin saves that page, the
@@ -280,7 +283,7 @@ filled in is shown) and the people filling it (`role_members`: first and last na
 optional totem, function title and photo). A function without people shows an empty
 person with "Gezocht!" (`public/images/gezocht.png`). Only adjuncten can be added, renamed or deleted; the three gouwbureau
 functions (`config/gouw.php`, `bureau`) and one function per district are fixed and
-take their title and order from the config. Admins click a person's picture to choose a photo and crop it to a circle in the
+take their title and order from the config (bureau) or the `districts` table ("District <name>"). Admins click a person's picture to choose a photo and crop it to a circle in the
 browser; only the cropped 400×400 image (WebP, or PNG on older Safari) is uploaded.
 Long descriptions are shortened on the page with a "Lees meer" button. Photos are
 stored on the `public` disk,
@@ -309,12 +312,14 @@ all goes well (what it archived goes to the log), so the cron e-mail only arrive
 something fails. The deploy path is `~/gouwwaas` (`public_html` points to
 `~/gouwwaas/current/public`).
 
-**Districts and groups.** The four districts (name, map colour) are in
-`config/gouw.php`; their outlines in `resources/geo/district-borders.geojson`. The scouting groups are in the database (`scout_groups`): name, group
+**Districts and groups.** The four districts are in the database (`districts`, seeded by a
+migration): name, map colour, Groepsadmin code (e.g. O3100D), order and logo. Admins edit them
+on `/districten` ("District bewerken" in the district panel); districts can't be added or
+removed there. Their key (`klaas`, …) is fixed: it is used in URLs, in `scout_groups.district`
+and to find the outline in `resources/geo/district-borders.geojson`. The scouting groups are in the database (`scout_groups`): name, group
 number (e.g. O3101G), type (gemengd, scouts, gidsen, zeescouts), meeting place address,
-location, website and logo. Admins add, edit and remove them on `/districten`, and set a
-logo per district there too ("Logo wijzigen" in the district panel; stored in the
-`districts` table, keyed like `config/gouw.php`). Logos are jpg, png or webp (no SVG, which
+location, website and logo. Admins add, edit and remove them on `/districten`. Logos (of
+groups and districts) are jpg, png or webp (no SVG, which
 can contain scripts) and appear at the top right of the sidebar panel. In the form,
 the location is set by clicking or dragging on a small map, or with "Zoek adres"
 (OpenStreetMap). The initial list (November 2026) comes from the Scouts en Gidsen
@@ -326,7 +331,9 @@ Clicking a group or district opens it in the sidebar; links such as
 `/districten#groep-o3101g` or `/districten#district-klaas` open one directly. A district
 panel shows its districtsploeg from `/wie-is-wie`. The district outlines come from
 `resources/geo/district-borders.geojson` (WGS84, one feature per district, matched on its
-`District` property = the district name). To change them, replace that file: the server
+`key` property = the district key, so renaming a district keeps its outline). To change them,
+replace that file **and give every feature a `"key"` property** (a fresh export doesn't have
+one: a feature without a known key is skipped, and the district loses its outline). The server
 simplifies the shapes to about 2 m (the full file would make the page ten times heavier)
 and caches the result until the file changes. Groups without a location are listed but
 not on the map.
