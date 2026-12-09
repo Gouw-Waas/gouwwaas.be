@@ -67,7 +67,7 @@
                                 <option value="{{ $account->id }}" @selected($linked === (string) $account->id)>{{ $account->name }} ({{ $account->isTeam() ? 'team' : 'gebruiker' }})</option>
                             @endforeach
                         </select>
-                        <p class="hint" id="user_id-hint">
+                        <p class="hint" id="user_id-hint" data-info>
                             Dit team of deze gebruiker kan de functie, de contactgegevens en de mensen aanpassen.
                             @if ($role->category === App\Models\Role::DISTRICT)
                                 Het team van dit district kan dat altijd. Een gekoppeld account kan ook het district en zijn groepen bewerken.
@@ -93,7 +93,7 @@
                 <h2>Contact</h2>
                 <p class="muted">Alles is optioneel: op de website verschijnt alleen wat je invult.</p>
 
-                <div class="form-grid">
+                <div class="form-grid form-grid-4">
                     @foreach ([
                         'email' => ['E-mailadres', 'email', 'bv. technieken@gouwwaas.be'],
                         'instagram' => ['Instagram', 'text', 'bv. @gouw.waas of een link'],

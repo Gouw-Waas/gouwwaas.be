@@ -137,8 +137,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/districten/groepen/{scoutGroup}', [ScoutGroupController::class, 'destroy'])->name('groepen.destroy');
 
     Route::middleware('can:admin')->group(function () {
-        // Organisatie (one button in the header): the organisation's details, the users and
-        // the participation certificate (stamp, signers, preview), as tabs.
+        // Organisatie (one button in the header): the organisation's details (with the logo and
+        // stamp of the participation certificate), the users and external certificates, as tabs.
         Route::prefix('organisatie')->group(function () {
             Route::get('/', [OrganisationController::class, 'edit'])->name('organisatie.edit');
             Route::put('/', [OrganisationController::class, 'update'])->name('organisatie.update');
@@ -149,8 +149,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/gebruikers/{gebruiker}/wachtwoord-reset', [UserController::class, 'resetPassword'])
                 ->name('gebruikers.wachtwoord-reset');
 
-            Route::get('/attest', [CertificateSettingsController::class, 'edit'])->name('attest.instellingen');
-            Route::put('/attest', [CertificateSettingsController::class, 'update'])->name('attest.instellingen.update');
+            // The stamp moved to Gegevens; old links to the Attest tab land there.
+            Route::redirect('/attest', '/organisatie');
             Route::get('/attest/voorbeeld.pdf', [CertificateSettingsController::class, 'preview'])->name('attest.voorbeeld');
 
             // Certificates for an activity a subgroup organised: sent from a list, nothing stored.

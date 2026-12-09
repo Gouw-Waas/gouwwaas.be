@@ -3,39 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Certificates\CertificateRenderer;
-use App\Certificates\Stamp;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\View\View;
 
 /**
- * Organisatie → Attest: the stamp on participation certificates and a preview.
+ * A sample participation certificate, linked from Organisatie → Gegevens (where the logo and
+ * stamp are managed).
  */
 class CertificateSettingsController extends Controller
 {
-    public function edit(CertificateRenderer $renderer): View
-    {
-        return view('organisatie.attest', [
-            'stamp' => Stamp::dataUri(),
-            'problems' => $renderer->problems(),
-        ]);
-    }
-
-    public function update(Request $request): RedirectResponse
-    {
-        $message = 'Laad een PNG-afbeelding op van maximaal 2 MB.';
-        $request->validate(
-            ['stamp' => ['required', 'image', 'mimes:png', 'max:2048']],
-            ['stamp.required' => $message, 'stamp.image' => $message, 'stamp.mimes' => $message, 'stamp.max' => $message],
-        );
-
-        Stamp::store($request->file('stamp'));
-
-        return redirect()->route('attest.instellingen')->with('status', 'De stempel is opgeslagen.');
-    }
-
     public function preview(CertificateRenderer $renderer): Response|RedirectResponse
     {
         if ($problem = $renderer->problems()[0] ?? null) {

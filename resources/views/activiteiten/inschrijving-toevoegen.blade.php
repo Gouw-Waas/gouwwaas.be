@@ -30,21 +30,23 @@
             <div class="card">
                 <h2>Deelnemer</h2>
 
-                <div class="field">
-                    <label for="reg-name">Naam <span class="required" aria-hidden="true">*</span></label>
-                    <input id="reg-name" type="text" name="name" value="{{ old('name') }}" required maxlength="255" autocomplete="off" @error('name') aria-invalid="true" aria-describedby="reg-name-error" @enderror>
-                    @error('name')
-                        <p class="error" id="reg-name-error">{{ $message }}</p>
-                    @enderror
-                </div>
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="reg-name">Naam <span class="required" aria-hidden="true">*</span></label>
+                        <input id="reg-name" type="text" name="name" value="{{ old('name') }}" required maxlength="255" autocomplete="off" @error('name') aria-invalid="true" aria-describedby="reg-name-error" @enderror>
+                        @error('name')
+                            <p class="error" id="reg-name-error">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                <div class="field">
-                    <label for="reg-email">E-mailadres <span class="required" aria-hidden="true">*</span></label>
-                    <input id="reg-email" type="email" name="email" value="{{ old('email') }}" required maxlength="255" autocomplete="off" aria-describedby="reg-email-hint @error('email') reg-email-error @enderror" @error('email') aria-invalid="true" @enderror>
-                    <p class="hint" id="reg-email-hint">Voor de bevestiging en berichten aan alle deelnemers.</p>
-                    @error('email')
-                        <p class="error" id="reg-email-error">{{ $message }}</p>
-                    @enderror
+                    <div class="field">
+                        <label for="reg-email">E-mailadres <span class="required" aria-hidden="true">*</span></label>
+                        <input id="reg-email" type="email" name="email" value="{{ old('email') }}" required maxlength="255" autocomplete="off" aria-describedby="reg-email-hint @error('email') reg-email-error @enderror" @error('email') aria-invalid="true" @enderror>
+                        <p class="hint" id="reg-email-hint" data-info>Voor de bevestiging en berichten aan alle deelnemers.</p>
+                        @error('email')
+                            <p class="error" id="reg-email-error">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
 
                 @if ($activity->fields->isNotEmpty())

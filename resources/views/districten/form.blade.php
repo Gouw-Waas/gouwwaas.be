@@ -153,7 +153,7 @@
 
                 <div class="field">
                     <span class="label">Locatie op de kaart</span>
-                    <p class="hint" id="location-hint">
+                    <p class="hint" id="location-hint" data-info>
                         Klik op de kaart of sleep de markering naar het lokaal. "Zoek adres" zoekt het adres hierboven op
                         (via OpenStreetMap).
                     </p>

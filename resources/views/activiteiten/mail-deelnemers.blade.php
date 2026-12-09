@@ -36,7 +36,7 @@
                 <div class="field">
                     <label for="message">Bericht</label>
                     <textarea id="message" name="message" rows="12" required maxlength="10000" aria-describedby="message-hint @error('message') message-error @enderror" @error('message') aria-invalid="true" @enderror>{{ old('message', "Dag allemaal,\n\n") }}</textarea>
-                    <p class="hint" id="message-hint">
+                    <p class="hint" id="message-hint" data-info>
                         Laat een lege regel tussen alinea's. Wanneer en waar de activiteit is, en een link ernaar,
                         komen er automatisch onder. Antwoorden komen bij jou terecht ({{ auth()->user()->email }}).
                     </p>

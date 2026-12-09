@@ -24,7 +24,7 @@
             </optgroup>
         @endforeach
     </select>
-    <p class="hint" id="organiser_group_id-hint">Leeg = de vormingsverantwoordelijke staat ook als organisator op het attest.</p>
+    <p class="hint" id="organiser_group_id-hint" data-info>Leeg = de vormingsverantwoordelijke staat ook als organisator op het attest.</p>
     @error('organiser_group_id')
         <p class="error" id="organiser_group_id-error">{{ $message }}</p>
     @enderror

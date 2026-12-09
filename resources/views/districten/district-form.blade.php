@@ -24,26 +24,28 @@
             <div class="card">
                 <h2>Gegevens</h2>
 
-                <div class="field">
-                    <label for="name">Naam</label>
-                    <input id="name" type="text" name="name" value="{{ old('name', $district->name) }}" required maxlength="100" autocomplete="off" @error('name') aria-invalid="true" aria-describedby="name-error" @enderror>
-                    @error('name')
-                        <p class="error" id="name-error">{{ $message }}</p>
-                    @enderror
-                </div>
+                <div class="form-grid form-grid-3">
+                    <div class="field">
+                        <label for="name">Naam</label>
+                        <input id="name" type="text" name="name" value="{{ old('name', $district->name) }}" required maxlength="100" autocomplete="off" @error('name') aria-invalid="true" aria-describedby="name-error" @enderror>
+                        @error('name')
+                            <p class="error" id="name-error">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                <div class="field">
-                    <label for="color">Kleur op de kaart</label>
-                    <input id="color" type="color" name="color" value="{{ old('color', $district->color) }}" required @error('color') aria-invalid="true" aria-describedby="color-error" @enderror>
-                    @error('color')
-                        <p class="error" id="color-error">{{ $message }}</p>
-                    @enderror
-                </div>
+                    <div class="field">
+                        <label for="color">Kleur op de kaart</label>
+                        <input id="color" type="color" name="color" value="{{ old('color', $district->color) }}" required @error('color') aria-invalid="true" aria-describedby="color-error" @enderror>
+                        @error('color')
+                            <p class="error" id="color-error">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                <div class="field">
-                    <span class="label">Groepsnummer</span>
-                    <p><span class="input-code">{{ $district->code }}</span></p>
-                    <p class="muted small">Het groepsnummer van het district in de Groepsadmin. Het kan niet gewijzigd worden: teams vinden hun district via dit nummer.</p>
+                    <div class="field">
+                        <span class="label">Groepsnummer</span>
+                        <p class="static-value"><span class="input-code">{{ $district->code }}</span></p>
+                        <p class="muted small" data-info>Het groepsnummer van het district in de Groepsadmin. Het kan niet gewijzigd worden: teams vinden hun district via dit nummer.</p>
+                    </div>
                 </div>
             </div>
 

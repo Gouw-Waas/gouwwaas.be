@@ -17,3 +17,34 @@ document.addEventListener('change', (event) => {
     const input = event.target.closest('[data-autosubmit]');
     if (input) input.form.requestSubmit();
 });
+
+// Long explanations under a field ([data-info]) sit behind an (i) button next to the label, so the
+// form stays compact. Without JavaScript they are simply shown. A hidden hint still describes
+// its field for screen readers (aria-describedby).
+document.querySelectorAll('[data-info]').forEach((hint, index) => {
+    const label = hint.closest('.field')?.querySelector(':scope > label, :scope > .label');
+    if (! label) return;
+
+    hint.id ||= 'info-' + index;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'info-toggle';
+    button.dataset.infoToggle = '';
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-controls', hint.id);
+    button.setAttribute('aria-label', 'Meer uitleg');
+    button.title = 'Meer uitleg';
+    button.textContent = 'i';
+    label.classList.add('has-info');
+    label.after(button);
+    hint.hidden = true;
+});
+
+document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-info-toggle]');
+    if (! button) return;
+    const hint = document.getElementById(button.getAttribute('aria-controls'));
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', String(open));
+    if (hint) hint.hidden = ! open;
+});
