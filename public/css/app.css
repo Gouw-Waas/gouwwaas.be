@@ -462,13 +462,6 @@ html:has(.sidenav[open]) { overflow: hidden; }
 
 .page-header-row h1 { margin: 0; }
 
-/* An add button that sits in the page header on wide screens and below the list on small ones. */
-.add-below-list { display: none; margin-top: 16px; }
-@media (max-width: 640px) {
-    .add-in-header { display: none; }
-    .add-below-list { display: flex; }
-}
-
 .back-link { font-weight: 700; text-decoration: none; }
 .back-link::before { content: "← "; }
 .back-link:hover { text-decoration: underline; }
@@ -2191,3 +2184,11 @@ th[aria-sort="descending"] .sort-button::after { content: ' ↓'; color: var(--i
 .selection-bar form { margin: 0; }
 .selection-bar .button-small { min-height: 34px; padding: 4px 14px; font-size: .875rem; }
 .selection-bar .link-button { margin-left: auto; }
+
+/* An add button that sits in the page header on wide screens and below the list on small ones.
+   Last in the file and doubled up, so .button and .section-actions don't override it. */
+.section-actions.add-below-list { display: none; margin-top: 16px; }
+@media (max-width: 640px) {
+    .button.add-in-header { display: none; }
+    .section-actions.add-below-list { display: flex; }
+}
