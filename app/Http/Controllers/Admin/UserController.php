@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccountFunction;
 use App\Models\User;
 use App\Support\GroupCodes;
 use Closure;
@@ -18,7 +19,7 @@ use Illuminate\View\View;
 
 /**
  * Organisatie → Gebruikers & teams. An account logs in either with a password (a gebruiker,
- * never admin) or through the Groepsadmin (a team: one group and its function codes).
+ * never admin) or through the Groepsadmin (a team: one group and its function names).
  * Switching between the two drops the old way in.
  */
 class UserController extends Controller
@@ -170,21 +171,25 @@ class UserController extends Controller
     }
 
     /**
-     * Parse the function codes (separated by spaces, commas or new lines; the form's chip input
-     * sends one per line) into unique links, in capitals; null when a code is too long.
+     * Parse the function names (separated by commas or new lines; the form's chip input sends
+     * one per line) into links, tidied, keeping the first spelling of names that differ only in
+     * case or spacing; null when a name is too long.
      *
-     * @return list<array{function_code: string}>|null
+     * @return list<array{function_name: string}>|null
      */
     private function functionLinks(string $text): ?array
     {
         $links = [];
 
-        foreach (preg_split('/[\s,]+/', $text, flags: PREG_SPLIT_NO_EMPTY) ?: [] as $code) {
-            if (mb_strlen($code) > 100) {
+        foreach (preg_split('/[\r\n,]+/', $text) ?: [] as $name) {
+            $name = AccountFunction::tidy($name);
+            if ($name === '') {
+                continue;
+            }
+            if (mb_strlen($name) > 100) {
                 return null;
             }
-            $code = strtoupper($code);
-            $links[$code] = ['function_code' => $code];
+            $links[AccountFunction::matchKey($name)] ??= ['function_name' => $name];
         }
 
         return array_values($links);
@@ -202,7 +207,7 @@ class UserController extends Controller
             'group_number' => ['exclude_unless:login,'.self::LOGIN_GROEPSADMIN, 'required', 'string', 'regex:/^[A-Za-z0-9]{6}$/'],
             'functions' => ['bail', 'nullable', 'string', function (string $attribute, mixed $value, Closure $fail) {
                 if ($this->functionLinks($value) === null) {
-                    $fail('Een functiecode is een korte code zonder spaties, bv. GRL.');
+                    $fail('Een functienaam is hoogstens 100 tekens lang, bv. Groepsleiding.');
                 }
             }],
         ];

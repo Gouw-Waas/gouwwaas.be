@@ -90,11 +90,11 @@
                         @enderror
                     </div>
 
-                    {{-- A plain text field (codes separated by spaces); public/js/chip-input.js turns it into chips. --}}
+                    {{-- A plain text field (names separated by commas); public/js/chip-input.js turns it into chips. --}}
                     <div class="field">
                         <label for="functions">Functies</label>
-                        <input id="functions" type="text" name="functions" value="{{ old('functions', $user->functionLinks->pluck('function_code')->sort()->implode(' ')) }}" autocomplete="off" spellcheck="false" class="input-code" data-chip-input aria-describedby="functions-hint @error('functions') functions-error @enderror" @error('functions') aria-invalid="true" @enderror>
-                        <p class="muted small" id="functions-hint">Wie in deze groep een van deze functies heeft, kan inloggen op dit team. Typ een functiecode, bv. GRL, en druk op Enter.</p>
+                        <input id="functions" type="text" name="functions" value="{{ old('functions', $user->functionLinks->pluck('function_name')->sort(SORT_NATURAL | SORT_FLAG_CASE)->implode(', ')) }}" autocomplete="off" spellcheck="false" data-chip-input aria-describedby="functions-hint @error('functions') functions-error @enderror" @error('functions') aria-invalid="true" @enderror>
+                        <p class="muted small" id="functions-hint">Wie in deze groep een van deze functies heeft, kan inloggen op dit team. Typ de naam van de functie zoals in de Groepsadmin, bv. Groepsleiding, en druk op Enter.</p>
                         @error('functions')
                             <p class="error" id="functions-error">{{ $message }}</p>
                         @enderror

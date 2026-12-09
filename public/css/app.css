@@ -1732,7 +1732,7 @@ select:focus {
 /* Short codes (group number, function codes) are shown and typed in capitals. */
 .input-code { text-transform: uppercase; }
 
-/* Chip input (public/js/chip-input.js): the codes as chips, followed by a text box,
+/* Chip input (public/js/chip-input.js): the names as chips, followed by a text box,
    all in one box that looks like a text field. */
 .chip-input {
     display: flex;
