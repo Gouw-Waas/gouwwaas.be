@@ -1837,6 +1837,22 @@ select:focus {
 .flash-warning { margin: 0 0 16px; border-left-color: var(--orange); background: #fff3e6; }
 .field .flash-warning { margin: 8px 0 0; }
 
+/* A team whose group code the website doesn't know (Organisatie → Gebruikers & teams). */
+.code-warning {
+    display: inline-grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    background: var(--orange);
+    color: #fff;
+    font-size: .8125rem;
+    font-weight: 700;
+    line-height: 1;
+    vertical-align: middle;
+    cursor: help;
+}
+
 .checkbox {
     display: flex;
     align-items: center;

@@ -269,6 +269,39 @@ class AdminUsersTest extends TestCase
         $this->assertModelExists($other);
     }
 
+    public function test_a_team_for_a_known_group_shows_its_name(): void
+    {
+        $this->teamAccount('O3100D', 'GRL');
+
+        $this->actingAs(User::factory()->admin()->create(['group_number' => 'O3000P']))
+            ->get('/organisatie/gebruikers')
+            ->assertOk()
+            ->assertSee('Team voor District Klaas (O3100D): GRL')
+            ->assertDontSee('aria-label="Onbekende code"', false);
+    }
+
+    public function test_a_team_for_an_unknown_code_is_flagged(): void
+    {
+        $this->teamAccount('O9999X', 'GRL');
+
+        $this->actingAs(User::factory()->admin()->create(['group_number' => 'O3000P']))
+            ->get('/organisatie/gebruikers')
+            ->assertOk()
+            ->assertSee('Team voor O9999X: GRL')
+            ->assertSee('aria-label="Onbekende code"', false);
+    }
+
+    public function test_a_team_without_a_group_number_is_flagged(): void
+    {
+        User::factory()->create(['name' => 'Zonder Groep', 'group_number' => null]);
+
+        $this->actingAs(User::factory()->admin()->create(['group_number' => 'O3000P']))
+            ->get('/organisatie/gebruikers')
+            ->assertOk()
+            ->assertSee('Zonder Groep')
+            ->assertSee('aria-label="Onbekende code"', false);
+    }
+
     public function test_index_lists_teams_with_their_group_and_codes(): void
     {
         $actor = User::factory()->admin()->create(['name' => 'Actor Admin']);
@@ -279,7 +312,7 @@ class AdminUsersTest extends TestCase
         $local = User::factory()->local()->create(['name' => 'Noodbeheerder']);
 
         $response = $this->actingAs($actor)->get('/organisatie/gebruikers')->assertOk();
-        $response->assertSee('Gewone Leiding')->assertSee('<span class="chip chip-static">Team voor O3100D: ADC, DC</span>', false)
+        $response->assertSee('Gewone Leiding')->assertSee('<span class="chip chip-static">Team voor District Klaas (O3100D): ADC, DC</span>', false)
             ->assertSee('Andere Beheerder')->assertSee('Beheerder')
             ->assertDontSee('Noodbeheerder')
             ->assertSee("/organisatie/gebruikers/{$plain->id}/edit", false)
@@ -407,7 +440,7 @@ class AdminUsersTest extends TestCase
 
         $this->actingAs($admin)->get('/organisatie/gebruikers')->assertOk()
             ->assertSee('Externe Trainer')
-            ->assertSee('<span class="chip chip-static">Team voor O3000P: –</span>', false)
+            ->assertSee('<span class="chip chip-static">Team voor Gouw Waas (O3000P): –</span>', false)
             ->assertDontSee('Gebruiker, logt in')->assertDontSee('Team via de Groepsadmin')
             ->assertDontSee('Noodbeheerder');
     }

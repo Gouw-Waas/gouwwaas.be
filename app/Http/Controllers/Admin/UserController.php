@@ -37,6 +37,7 @@ class UserController extends Controller
                 ->whereIn('kind', [User::KIND_USER, User::KIND_TEAM])
                 ->orderBy('name')
                 ->get(),
+            'groupCodes' => GroupCodes::all(),
         ]);
     }
 
