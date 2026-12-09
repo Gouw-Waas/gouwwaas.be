@@ -121,6 +121,20 @@ Route::middleware('auth')->group(function () {
     Route::get('/profiel', [ProfileController::class, 'show'])->name('profiel');
     Route::put('/profiel/wachtwoord', [ProfileController::class, 'updatePassword'])->name('profiel.wachtwoord');
 
+    // Also for the account linked to a function and for a district's team (RolePolicy).
+    Route::get('/wie-is-wie/{role}/bewerken', [RoleController::class, 'edit'])->name('wie-is-wie.edit');
+    Route::put('/wie-is-wie/{role}', [RoleController::class, 'update'])->name('wie-is-wie.update');
+
+    // Districts and their scouting groups on the map (/districten): admins and whoever looks
+    // after the district (DistrictPolicy, ScoutGroupPolicy).
+    Route::get('/districten/{district}/bewerken', [DistrictController::class, 'edit'])->name('districten.edit');
+    Route::put('/districten/{district}', [DistrictController::class, 'update'])->name('districten.update');
+    Route::get('/districten/groepen/nieuw', [ScoutGroupController::class, 'create'])->name('groepen.create');
+    Route::post('/districten/groepen', [ScoutGroupController::class, 'store'])->name('groepen.store');
+    Route::get('/districten/groepen/{scoutGroup}/bewerken', [ScoutGroupController::class, 'edit'])->name('groepen.edit');
+    Route::put('/districten/groepen/{scoutGroup}', [ScoutGroupController::class, 'update'])->name('groepen.update');
+    Route::delete('/districten/groepen/{scoutGroup}', [ScoutGroupController::class, 'destroy'])->name('groepen.destroy');
+
     Route::middleware('can:admin')->group(function () {
         // Organisatie (one button in the header): the organisation's details, the users and
         // the participation certificate (stamp, signers, preview), as tabs.
@@ -146,15 +160,6 @@ Route::middleware('auth')->group(function () {
         // Past activities: delete permanently, without refunds or e-mails.
         Route::post('/activiteiten/{activity}/archiveren', [ActivityController::class, 'archive'])->name('activiteiten.archive');
 
-        // District logos and scouting groups on the map (/districten).
-        Route::get('/districten/{district}/bewerken', [DistrictController::class, 'edit'])->name('districten.edit');
-        Route::put('/districten/{district}', [DistrictController::class, 'update'])->name('districten.update');
-        Route::get('/districten/groepen/nieuw', [ScoutGroupController::class, 'create'])->name('groepen.create');
-        Route::post('/districten/groepen', [ScoutGroupController::class, 'store'])->name('groepen.store');
-        Route::get('/districten/groepen/{scoutGroup}/bewerken', [ScoutGroupController::class, 'edit'])->name('groepen.edit');
-        Route::put('/districten/groepen/{scoutGroup}', [ScoutGroupController::class, 'update'])->name('groepen.update');
-        Route::delete('/districten/groepen/{scoutGroup}', [ScoutGroupController::class, 'destroy'])->name('groepen.destroy');
-
         // Text blocks on the home page ("Gouw watte?", "En wat doen jullie dan?"…).
         Route::get('/blokken/nieuw', [PageBlockController::class, 'create'])->name('blokken.create');
         Route::post('/blokken', [PageBlockController::class, 'store'])->name('blokken.store');
@@ -162,11 +167,10 @@ Route::middleware('auth')->group(function () {
         Route::put('/blokken/{block}', [PageBlockController::class, 'update'])->name('blokken.update');
         Route::delete('/blokken/{block}', [PageBlockController::class, 'destroy'])->name('blokken.destroy');
 
-        // Wie is wie: only adjuncten can be added or removed (checked in the controller).
+        // Wie is wie: only adjuncten can be added or removed (checked in the controller); editing
+        // is also open to linked accounts and district teams (RolePolicy).
         Route::get('/wie-is-wie/adjuncten/nieuw', [RoleController::class, 'create'])->name('wie-is-wie.create');
         Route::post('/wie-is-wie', [RoleController::class, 'store'])->name('wie-is-wie.store');
-        Route::get('/wie-is-wie/{role}/bewerken', [RoleController::class, 'edit'])->name('wie-is-wie.edit');
-        Route::put('/wie-is-wie/{role}', [RoleController::class, 'update'])->name('wie-is-wie.update');
         Route::delete('/wie-is-wie/{role}', [RoleController::class, 'destroy'])->name('wie-is-wie.destroy');
     });
 });

@@ -87,37 +87,34 @@ class DistrictMapTest extends TestCase
      */
     private function klaas(array $overrides = []): array
     {
-        return ['name' => 'Klaas', 'color' => '#e0761a', 'code' => 'O3100D', ...$overrides];
+        return ['name' => 'Klaas', 'color' => '#e0761a', ...$overrides];
     }
 
-    public function test_admin_edits_a_districts_name_colour_and_code(): void
+    public function test_admin_edits_a_districts_name_and_colour(): void
     {
         $this->actingAs($this->admin());
 
-        $this->put('/districten/klaas', ['name' => 'Klaasland', 'color' => '#123456', 'code' => 'o3199d'])
+        $this->put('/districten/klaas', ['name' => 'Klaasland', 'color' => '#123456'])
             ->assertRedirect(route('districten').'#district-klaas')
             ->assertSessionHas('status', 'District Klaasland is bijgewerkt.');
 
         $district = District::where('key', 'klaas')->firstOrFail();
-        $this->assertSame(['Klaasland', '#123456', 'O3199D'], [$district->name, $district->color, $district->code]);
+        $this->assertSame(['Klaasland', '#123456', 'O3100D'], [$district->name, $district->color, $district->code]);
 
         $this->get('/districten')->assertSee('District Klaasland')->assertSee('#123456');
         $this->get('/districten/klaas/bewerken')
-            ->assertSee('value="O3199D"', false)
-            ->assertSee('<label for="code">Groepsnummer</label>', false);
+            ->assertSee('O3100D')
+            ->assertDontSee('name="code"', false);
     }
 
-    public function test_a_district_code_must_be_valid_and_unique(): void
+    public function test_a_district_code_cannot_be_changed(): void
     {
         $this->actingAs($this->admin());
 
-        $this->put('/districten/klaas', $this->klaas(['code' => 'O3200D']))->assertSessionHasErrors('code'); // Durme's
-        $this->put('/districten/klaas', $this->klaas(['code' => 'o3000p']))->assertSessionHasErrors('code'); // the organisation's
-        $this->put('/districten/klaas', $this->klaas(['code' => 'abc']))
-            ->assertSessionHasErrors(['code' => 'Een groepsnummer bestaat uit 6 letters en cijfers, bv. O3100D.']);
-        $this->put('/districten/klaas', $this->klaas(['code' => '']))->assertSessionHasErrors('code');
-        $this->put('/districten/klaas', $this->klaas(['name' => '', 'color' => 'red']))->assertSessionHasErrors(['name', 'color']);
+        $this->put('/districten/klaas', $this->klaas(['code' => 'O3199D']))->assertSessionHasErrors('code');
+        $this->assertSame('O3100D', District::where('key', 'klaas')->value('code'));
 
+        $this->put('/districten/klaas', $this->klaas(['name' => '', 'color' => 'red']))->assertSessionHasErrors(['name', 'color']);
         $this->put('/districten/klaas', $this->klaas())->assertSessionHasNoErrors();
     }
 
@@ -296,6 +293,9 @@ class DistrictMapTest extends TestCase
 
         $this->post('/districten/groepen', $this->validGroup(['number' => 'X12']))->assertSessionHasErrors('number');
         $this->post('/districten/groepen', $this->validGroup(['longitude' => '']))->assertSessionHasErrors('longitude');
+        // A group's number can't be a district's or the organisation's code.
+        $this->post('/districten/groepen', $this->validGroup(['number' => 'O3100D']))->assertSessionHasErrors('number');
+        $this->post('/districten/groepen', $this->validGroup(['number' => 'o3000p']))->assertSessionHasErrors('number');
     }
 
     public function test_without_akabe_groups_there_is_no_akabe_legend_or_panel(): void

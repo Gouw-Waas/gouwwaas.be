@@ -16,7 +16,7 @@
                     vertegenwoordigen verspreid over het ruime Waasland.
                 </p>
             </div>
-            @can('admin')
+            @can('create', App\Models\ScoutGroup::class)
                 <a href="{{ route('groepen.create') }}" class="button">Groep toevoegen</a>
             @endcan
         </div>

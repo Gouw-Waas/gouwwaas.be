@@ -21,9 +21,14 @@
                 Antwoorden op een attest-e-mail gaan naar dit e-mailadres.
             </p>
 
+            <div class="field">
+                <span class="label">Groepsnummer</span>
+                <p><span class="input-code">{{ $organisation->code }}</span></p>
+                <p class="muted small">Het groepsnummer van de organisatie in de Groepsadmin. Het kan niet gewijzigd worden: teams van de gouw horen via dit nummer bij de organisatie.</p>
+            </div>
+
             @foreach ([
                 'name' => ['Naam', 'text', 100, 'organization', 'bv. Gouw Waas'],
-                'code' => ['Groepsnummer', 'text', 6, 'off', 'bv. O3000P'],
                 'building' => ['Gebouw (optioneel)', 'text', 255, 'off', 'bv. Gouwhuis Karree'],
                 'street' => ['Straat en nummer', 'text', 255, 'street-address', null],
                 'city' => ['Postcode en gemeente', 'text', 255, 'off', 'bv. 9100 Sint-Niklaas'],
@@ -31,7 +36,7 @@
             ] as $field => [$label, $type, $max, $autocomplete, $placeholder])
                 <div class="field">
                     <label for="{{ $field }}">{{ $label }}</label>
-                    <input id="{{ $field }}" type="{{ $type }}" name="{{ $field }}" value="{{ old($field, $organisation->{$field}) }}" @if ($field !== 'building') required @endif maxlength="{{ $max }}" autocomplete="{{ $autocomplete }}" @if ($field === 'code') class="input-code" spellcheck="false" @endif @if ($placeholder) placeholder="{{ $placeholder }}" @endif @error($field) aria-invalid="true" aria-describedby="{{ $field }}-error" @enderror>
+                    <input id="{{ $field }}" type="{{ $type }}" name="{{ $field }}" value="{{ old($field, $organisation->{$field}) }}" @if ($field !== 'building') required @endif maxlength="{{ $max }}" autocomplete="{{ $autocomplete }}" @if ($placeholder) placeholder="{{ $placeholder }}" @endif @error($field) aria-invalid="true" aria-describedby="{{ $field }}-error" @enderror>
                     @error($field)
                         <p class="error" id="{{ $field }}-error">{{ $message }}</p>
                     @enderror
