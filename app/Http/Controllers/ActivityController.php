@@ -58,9 +58,27 @@ class ActivityController extends Controller
             "\"{$activity->title}\" is gearchiveerd: de activiteit en {$count} ".($count === 1 ? 'inschrijving zijn' : 'inschrijvingen zijn').' definitief verwijderd.');
     }
 
-    public function show(Activity $activity): View
+    public function show(Request $request, Activity $activity): View
     {
+        // Back on the full page: the registration pages show the full site again too.
+        $activity->forgetMinimal($request->session());
+
         return view('activiteiten.show', ['activity' => $activity->load('fields')]);
+    }
+
+    /**
+     * The same activity without the site around it (no tabs, login or footer), for groups that
+     * promote their activity: only the organiser, the activity and the registration form. The
+     * registration and payment pages that follow stay minimal for this visitor (see isMinimalFor).
+     */
+    public function minimal(Request $request, Activity $activity): View
+    {
+        $activity->rememberMinimal($request->session());
+
+        return view('activiteiten.show', [
+            'activity' => $activity->load(['fields', 'user']),
+            'minimal' => true,
+        ]);
     }
 
     /**

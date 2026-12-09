@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\PublicFile;
 use Database\Factories\ActivityFactory;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -312,6 +313,79 @@ class Activity extends Model
     public function organiserLabel(): ?string
     {
         return $this->organiserGroup->name ?? $this->trainingLeadLabel();
+    }
+
+    /** Session key: the ids of the activities this visitor opened through their minimal page. */
+    public const MINIMAL_SESSION_KEY = 'minimal_activities';
+
+    /**
+     * Remember that this visitor came in through the minimal page, so the registration page and the
+     * page Mollie sends them back to stay minimal as well.
+     */
+    public function rememberMinimal(Session $session): void
+    {
+        $ids = $session->get(self::MINIMAL_SESSION_KEY, []);
+
+        if (! in_array($this->getKey(), $ids, true)) {
+            $session->put(self::MINIMAL_SESSION_KEY, [...$ids, $this->getKey()]);
+        }
+    }
+
+    public function forgetMinimal(Session $session): void
+    {
+        $ids = $session->get(self::MINIMAL_SESSION_KEY, []);
+
+        if (in_array($this->getKey(), $ids, true)) {
+            $session->put(self::MINIMAL_SESSION_KEY, array_values(array_diff($ids, [$this->getKey()])));
+        }
+    }
+
+    public function isMinimalFor(Session $session): bool
+    {
+        return in_array($this->getKey(), $session->get(self::MINIMAL_SESSION_KEY, []), true);
+    }
+
+    /**
+     * Who organises the activity, for the bar on the minimal page: the group (or district) of the
+     * team account that created it, else the organisation itself. Not the responsible group on the
+     * certificate (organiserGroup), which is about vorming.
+     *
+     * @return array{name: string, logo: string|null, website: string|null, website_label: string|null}
+     */
+    public function organiser(): array
+    {
+        $number = $this->user?->isTeam() ? strtoupper((string) $this->user->group_number) : '';
+
+        if ($number !== '') {
+            $group = ScoutGroup::query()->whereRaw('upper(number) = ?', [$number])->first();
+
+            if ($group) {
+                return [
+                    'name' => $group->name,
+                    'logo' => $group->logoUrl(),
+                    'website' => $group->website,
+                    'website_label' => $group->websiteLabel(),
+                ];
+            }
+
+            $district = District::query()->whereRaw('upper(code) = ?', [$number])->first();
+
+            if ($district) {
+                return [
+                    'name' => 'District '.$district->name,
+                    'logo' => $district->logoUrl(),
+                    'website' => null,
+                    'website_label' => null,
+                ];
+            }
+        }
+
+        return [
+            'name' => Organisation::current()->name,
+            'logo' => asset('images/logo-200.webp'),
+            'website' => null,
+            'website_label' => null,
+        ];
     }
 
     /**

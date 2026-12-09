@@ -76,6 +76,7 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::get('/activiteiten/{activity}', [ActivityController::class, 'show'])->name('activiteiten.show');
+Route::get('/activiteiten/{activity}/minimal', [ActivityController::class, 'minimal'])->name('activiteiten.minimal');
 Route::get('/activiteiten/{activity}/agenda.ics', [ActivityController::class, 'calendar'])->name('activiteiten.agenda');
 Route::post('/activiteiten/{activity}/inschrijven', [RegistrationController::class, 'store'])
     ->middleware('throttle:10,1')
