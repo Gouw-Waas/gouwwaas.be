@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -20,6 +21,19 @@ class PasswordLoginTest extends TestCase
         $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/');
 
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_a_gebruiker_logs_in_and_resets_with_a_password(): void
+    {
+        Notification::fake();
+        $user = User::factory()->passwordUser()->create();
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/');
+        $this->assertAuthenticatedAs($user);
+
+        $this->post('/logout');
+        $this->post('/wachtwoord-vergeten', ['email' => $user->email])->assertSessionHasNoErrors();
+        Notification::assertSentTo($user, ResetPassword::class);
     }
 
     public function test_team_account_cannot_log_in_with_password(): void

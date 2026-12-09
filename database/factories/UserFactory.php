@@ -56,6 +56,17 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the user is a password account (gebruiker) managed on the website.
+     */
+    public function passwordUser(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'kind' => User::KIND_USER,
+            'is_admin' => false,
+        ]);
+    }
+
+    /**
      * Indicate that the model's email address should be unverified.
      */
     public function unverified(): static

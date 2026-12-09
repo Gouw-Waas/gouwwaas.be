@@ -5,8 +5,8 @@ namespace App\Policies;
 use App\Models\User;
 
 /**
- * Admins manage team accounts. Admin team accounts are only touched by a fallback
- * (local) admin, and local accounts are never managed through the website.
+ * Admins manage gebruikers (password accounts) and teams. Admin teams are only touched by a
+ * fallback (local) admin, and local accounts are never managed through the website.
  */
 class UserPolicy
 {
@@ -32,6 +32,7 @@ class UserPolicy
         return $this->update($actor, $account) && ! $actor->is($account);
     }
 
+    /** Only a fallback admin hands out admin rights, and only to teams. */
     public function markAdmin(User $actor): bool
     {
         return $actor->isLocal() && $actor->is_admin;

@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', $user->exists ? 'Team bewerken' : 'Team toevoegen')
+@section('title', $user->exists ? 'Gebruiker of team bewerken' : 'Gebruiker of team toevoegen')
 
 @section('content')
     <section class="page-header">
         <div class="container">
-            <p><a href="{{ route('gebruikers.index') }}" class="back-link">Alle teams</a></p>
-            <h1>{{ $user->exists ? 'Team bewerken' : 'Team toevoegen' }}</h1>
+            <p><a href="{{ route('gebruikers.index') }}" class="back-link">Alle gebruikers &amp; teams</a></p>
+            <h1>{{ $user->exists ? 'Gebruiker of team bewerken' : 'Gebruiker of team toevoegen' }}</h1>
         </div>
     </section>
 
@@ -34,38 +34,80 @@
                     @enderror
                 </div>
 
-                <div class="field">
-                    <label for="group_number">Groepsnummer</label>
-                    <input id="group_number" type="text" name="group_number" value="{{ old('group_number', $user->group_number) }}" required maxlength="6" autocomplete="off" spellcheck="false" class="input-code" aria-describedby="group_number-hint @error('group_number') group_number-error @enderror" @error('group_number') aria-invalid="true" @enderror>
-                    <p class="muted small" id="group_number-hint">De groep of het district in de Groepsadmin waar dit team bij hoort, bv. O3000P voor de gouw.</p>
-                    @error('group_number')
-                        <p class="error" id="group_number-error">{{ $message }}</p>
-                    @enderror
-                </div>
+                @php($login = old('login', $user->isTeam() ? 'groepsadmin' : 'password'))
 
-                {{-- A plain text field (codes separated by spaces); public/js/chip-input.js turns it into chips. --}}
-                <div class="field">
-                    <label for="functions">Functies</label>
-                    <input id="functions" type="text" name="functions" value="{{ old('functions', $user->functionLinks->pluck('function_code')->sort()->implode(' ')) }}" autocomplete="off" spellcheck="false" class="input-code" data-chip-input aria-describedby="functions-hint @error('functions') functions-error @enderror" @error('functions') aria-invalid="true" @enderror>
-                    <p class="muted small" id="functions-hint">Wie in deze groep een van deze functies heeft, kan inloggen op dit team. Typ een functiecode, bv. GRL, en druk op Enter.</p>
-                    @error('functions')
-                        <p class="error" id="functions-error">{{ $message }}</p>
-                    @enderror
-                </div>
+                {{-- Either-or: a gebruiker logs in with a password (never admin), a team through the
+                     Groepsadmin. public/js/account-form.js hides the team fields for "Wachtwoord". --}}
+                <fieldset class="field refund-options" data-login-choice>
+                    <legend>Inloggen met</legend>
 
-                @can('markAdmin', App\Models\User::class)
+                    <label class="refund-option">
+                        <input type="radio" name="login" value="password" @checked($login === 'password')>
+                        <span>
+                            <strong>Wachtwoord</strong>
+                            <span class="muted">
+                                Een gebruiker die inlogt met e-mailadres en wachtwoord; nooit beheerder.
+                                @if ($user->isTeam())
+                                    Groep, functies en beheerdersrechten vallen weg, en er gaat een e-mail naar {{ $user->email }} om een wachtwoord te kiezen.
+                                @elseif (! $user->exists)
+                                    Er gaat een e-mail naar het adres hierboven om een wachtwoord te kiezen.
+                                @endif
+                            </span>
+                        </span>
+                    </label>
+
+                    <label class="refund-option">
+                        <input type="radio" name="login" value="groepsadmin" @checked($login === 'groepsadmin')>
+                        <span>
+                            <strong>Groepsadmin</strong>
+                            <span class="muted">
+                                Een team: wie in de groep hieronder een van de functies heeft, logt in via de Groepsadmin.
+                                @if ($user->exists && ! $user->isTeam())
+                                    Het huidige wachtwoord werkt dan niet meer.
+                                @endif
+                            </span>
+                        </span>
+                    </label>
+                    @error('login')
+                        <p class="error">{{ $message }}</p>
+                    @enderror
+                </fieldset>
+
+                <div data-team-fields>
                     <div class="field">
-                        <label>
-                            <input type="checkbox" name="is_admin" value="1" @checked(old('is_admin', $user->is_admin))>
-                            Beheerder
-                        </label>
+                        <label for="group_number">Groepsnummer</label>
+                        <input id="group_number" type="text" name="group_number" value="{{ old('group_number', $user->group_number) }}" maxlength="6" autocomplete="off" spellcheck="false" class="input-code" aria-describedby="group_number-hint @error('group_number') group_number-error @enderror" @error('group_number') aria-invalid="true" @enderror>
+                        <p class="muted small" id="group_number-hint">De groep of het district in de Groepsadmin waar dit team bij hoort, bv. O3000P voor de gouw.</p>
+                        @error('group_number')
+                            <p class="error" id="group_number-error">{{ $message }}</p>
+                        @enderror
                     </div>
-                @endcan
 
-                <button type="submit" class="button">{{ $user->exists ? 'Opslaan' : 'Team aanmaken' }}</button>
+                    {{-- A plain text field (codes separated by spaces); public/js/chip-input.js turns it into chips. --}}
+                    <div class="field">
+                        <label for="functions">Functies</label>
+                        <input id="functions" type="text" name="functions" value="{{ old('functions', $user->functionLinks->pluck('function_code')->sort()->implode(' ')) }}" autocomplete="off" spellcheck="false" class="input-code" data-chip-input aria-describedby="functions-hint @error('functions') functions-error @enderror" @error('functions') aria-invalid="true" @enderror>
+                        <p class="muted small" id="functions-hint">Wie in deze groep een van deze functies heeft, kan inloggen op dit team. Typ een functiecode, bv. GRL, en druk op Enter.</p>
+                        @error('functions')
+                            <p class="error" id="functions-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    @can('markAdmin', App\Models\User::class)
+                        <div class="field">
+                            <label>
+                                <input type="checkbox" name="is_admin" value="1" @checked(old('is_admin', $user->is_admin))>
+                                Beheerder
+                            </label>
+                        </div>
+                    @endcan
+                </div>
+
+                <button type="submit" class="button">{{ $user->exists ? 'Opslaan' : 'Aanmaken' }}</button>
             </form>
         </div>
     </section>
 
     <script src="{{ asset('js/chip-input.js') }}?v={{ filemtime(public_path('js/chip-input.js')) }}"></script>
+    <script src="{{ asset('js/account-form.js') }}?v={{ filemtime(public_path('js/account-form.js')) }}"></script>
 @endsection

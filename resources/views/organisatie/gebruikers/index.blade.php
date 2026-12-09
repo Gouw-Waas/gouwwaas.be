@@ -13,7 +13,7 @@
 
     <section class="container section">
         <div class="section-actions">
-            <a href="{{ route('gebruikers.create') }}" class="button">Team toevoegen</a>
+            <a href="{{ route('gebruikers.create') }}" class="button">Gebruiker of team toevoegen</a>
         </div>
 
         @error('user')
@@ -35,15 +35,15 @@
                         </p>
                         <p class="muted">{{ $user->email }}</p>
                         <p class="muted small">
-                            @if ($user->group_number)
-                                {{ $user->group_number }}:
+                            @if ($user->isTeam())
+                                Team via de Groepsadmin, {{ $user->group_number }}:
                                 @forelse ($user->functionLinks->sortBy('function_code') as $link)
                                     <span class="chip chip-static">{{ $link->function_code }}</span>
                                 @empty
-                                    geen functies gekoppeld.
+                                    nog geen functies gekoppeld: niemand kan op dit team inloggen.
                                 @endforelse
                             @else
-                                Nog geen groep gekoppeld: niemand kan op dit team inloggen.
+                                Gebruiker, logt in met wachtwoord.
                             @endif
                         </p>
                     </div>
@@ -55,7 +55,7 @@
 
                         @can('delete', $user)
                             <form method="POST" action="{{ route('gebruikers.destroy', $user) }}"
-                                  data-confirm="{{ $user->name }} verwijderen?" data-confirm-text="Niemand kan nog op {{ $user->name }} inloggen. Activiteiten van dit team blijven bestaan; beheerders kunnen ze nog beheren.">
+                                  data-confirm="{{ $user->name }} verwijderen?" data-confirm-text="Niemand kan nog op {{ $user->name }} inloggen. Activiteiten van dit account blijven bestaan; beheerders kunnen ze nog beheren.">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="button button-danger button-small">Verwijderen</button>

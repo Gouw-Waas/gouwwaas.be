@@ -83,33 +83,35 @@ The site is in Dutch (`APP_LOCALE=nl`).
 - `/privacy` – privacy statement (`resources/views/privacy.blade.php`), linked from the
   footer and the registration form. Update it (and its "laatst aangepast" date) when the
   site starts collecting or sharing other data
-- `/login` – login: "Inloggen met Groepsadmin" (Keycloak) or, for fallback admins, e-mail and
-  password; once logged in the header shows the member and the account
+- `/login` – login: e-mail and password (gebruikers and fallback admins) or "Inloggen via de
+  Groepsadmin" (Keycloak, for teams); once logged in the header shows the member and the account
 - `/wachtwoord-vergeten` – request a password reset e-mail
-- `/profiel` – logged-in users: see name and e-mail, change password
+- `/profiel` – logged-in users: see name and e-mail; password accounts change their password
 - `/organisatie` – admins only ("Organisatie" in the header), four tabs: **Gegevens**
-  (the organisation's name, address and e-mail), **Gebruikers** (`/organisatie/gebruikers`:
-  add, edit and delete users, force a password reset), **Attest**
+  (the organisation's name, address and e-mail), **Gebruikers & teams** (`/organisatie/gebruikers`:
+  add, edit, convert and delete gebruikers and teams), **Attest**
   (`/organisatie/attest`: certificate stamp and preview) and **Extern attest**
   (`/organisatie/extern-attest`: certificates for an activity someone else organised)
 
-**Users and admins.** Members log in with their scouts account (*Groepsadmin login*, via
-the scouts Keycloak, client `O3000P`). Such a login only works for a **team account**
-(`users.kind = team`: a district, the gouw, ...). A team belongs to one **group**
-(`users.group_number`, e.g. `O3100D`) and lists **function codes** within that group (e.g.
-`DC`, `ADC`), set by an admin under Organisatie → Gebruikers & teams. A member who holds one of
-those functions in that group in the Groepsadmin gets that account (and can switch if
-several match). Nothing about the member is stored in the database: name and check time
-live in the session, which is re-checked against the Groepsadmin every 8 hours
-(`MEMBER_ACCESS_MAX_AGE`, in minutes, default 480). Team accounts have no password.
+**Users and admins.** Every account logs in **either** with a password **or** through the
+Groepsadmin, never both (`users.kind`):
 
-**Fallback admins** (`users.kind = local`) log in with e-mail and password. They exist only
-on the server, created with `php artisan user:create "Name" email` (not through the
-website) and are not listed on the Gebruikers & teams screen. Any admin (`users.is_admin`)
-manages the non-admin teams there; only a fallback admin can mark a team as admin or change
-an admin team.
-"Wachtwoord resetten" on a password account makes the current password unusable, logs the
-user out everywhere and e-mails a reset link. Reset links are valid for 24 hours.
+- **Gebruiker** (`user`): e-mail and password, managed under Organisatie → Gebruikers & teams;
+  never an admin. A new gebruiker gets an e-mail to choose a password (valid 24 hours).
+- **Team** (`team`): members log in with their scouts account (*Groepsadmin login*, via the
+  scouts Keycloak, client `O3000P`). A team belongs to one **group** (`users.group_number`,
+  e.g. `O3100D`) and lists **function codes** within that group (e.g. `DC`, `ADC`). A member
+  who holds one of those functions in that group gets that account (and can switch if several
+  match). Nothing about the member is stored in the database: name and check time live in the
+  session, which is re-checked against the Groepsadmin every 8 hours (`MEMBER_ACCESS_MAX_AGE`,
+  in minutes, default 480). Only a fallback admin can mark a team as admin.
+- **Fallback admin** (`local`): e-mail and password, always admin. Exists only on the server,
+  created with `php artisan user:create "Name" email`; not listed on the website.
+
+Switching an account on its edit form: **gebruiker → team** drops the password and logs the
+account out; **team → gebruiker** removes the group, the functions and the admin mark and
+e-mails a link to choose a password (so if Keycloak is down, teams can be turned back into
+gebruikers). Any admin manages gebruikers and non-admin teams; admin teams only a fallback admin.
 
 **Activities.** Every logged-in user can create activities (`/activiteiten/nieuw`)
 with a start (and optional end), location, description, registration deadline,
@@ -419,9 +421,11 @@ cd <DEPLOY_PATH>/current && php artisan user:create "Your Name" you@example.com
 1. Add the GitHub secret `KEYCLOAK_CLIENT_SECRET` (client secret of `O3000P`).
 2. In Keycloak, register the redirect URIs `https://<site>/login/scouts/callback` (and
    locally `http://localhost:8000/login/scouts/callback`) on client `O3000P`.
-3. Merge to `main` (this deploys). The district accounts' passwords stop working at that moment.
-4. Right away, a fallback admin logs in with a password and links the functions to the
-   district accounts (*Organisatie → Gebruikers*).
+3. Merge to `main` (this deploys). Existing accounts become gebruikers and keep their
+   password; existing admins become fallback admins. Nobody is locked out.
+4. When a district is ready, an admin converts its account to a team on *Organisatie →
+   Gebruikers & teams* (group number plus function codes); from then on its password no
+   longer works.
 
 To roll back, re-run the workflow run of an earlier commit in the GitHub *Actions*
 tab, or on the server point the `current` symlink at a previous folder in `releases/`.

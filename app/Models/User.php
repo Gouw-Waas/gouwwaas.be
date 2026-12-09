@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 
 // is_admin and kind are deliberately not fillable: they can't be set through any form.
 #[Fillable(['name', 'email', 'password', 'group_number'])]
@@ -24,8 +26,14 @@ class User extends Authenticatable
     /** A fallback admin with a password. */
     public const KIND_LOCAL = 'local';
 
+    /** A password account managed on the website; never an admin. */
+    public const KIND_USER = 'user';
+
     /** A shared account that members log into through Keycloak. */
     public const KIND_TEAM = 'team';
+
+    /** The kinds that log in with a password (login form, password reset, profile). */
+    public const PASSWORD_KINDS = [self::KIND_LOCAL, self::KIND_USER];
 
     /**
      * Get the attributes that should be cast.
@@ -46,6 +54,17 @@ class User extends Authenticatable
         return $this->kind === self::KIND_LOCAL;
     }
 
+    public function isTeam(): bool
+    {
+        return $this->kind === self::KIND_TEAM;
+    }
+
+    /** Logs in with a password: a fallback admin or a gebruiker. */
+    public function usesPassword(): bool
+    {
+        return in_array($this->kind, self::PASSWORD_KINDS, true);
+    }
+
     /** @return HasMany<AccountFunction, $this> */
     public function functionLinks(): HasMany
     {
@@ -64,6 +83,29 @@ class User extends Authenticatable
     public function sendPasswordResetNotification($token): void
     {
         $this->notify(new ResetPassword($token));
+    }
+
+    /**
+     * Make any current password unusable and log the account out everywhere: used when an
+     * account switches between password and Groepsadmin login.
+     */
+    public function dropPassword(): void
+    {
+        $this->forceFill([
+            'password' => Str::random(64),
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        $this->endSessions();
+    }
+
+    /**
+     * E-mail a "choose your password" link (a gebruiker that was just created, or a team
+     * switched back to a password).
+     */
+    public function sendPasswordInvitation(): void
+    {
+        $this->notify(new ResetPassword(Password::broker()->createToken($this), newAccount: true));
     }
 
     /**

@@ -14,15 +14,27 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
+/**
+ * Organisatie → Gebruikers & teams. An account logs in either with a password (a gebruiker,
+ * never admin) or through the Groepsadmin (a team: one group and its function codes).
+ * Switching between the two drops the old way in.
+ */
 class UserController extends Controller
 {
+    private const LOGIN_PASSWORD = 'password';
+
+    private const LOGIN_GROEPSADMIN = 'groepsadmin';
+
     public function index(): View
     {
         Gate::authorize('viewAny', User::class);
 
         return view('organisatie.gebruikers.index', [
             // Fallback admins are managed on the server only, so they are not listed here.
-            'users' => User::with('functionLinks')->where('kind', User::KIND_TEAM)->orderBy('name')->get(),
+            'users' => User::with('functionLinks')
+                ->whereIn('kind', [User::KIND_USER, User::KIND_TEAM])
+                ->orderBy('name')
+                ->get(),
         ]);
     }
 
@@ -30,7 +42,7 @@ class UserController extends Controller
     {
         Gate::authorize('create', User::class);
 
-        return view('organisatie.gebruikers.form', ['user' => new User]);
+        return view('organisatie.gebruikers.form', ['user' => new User(['kind' => User::KIND_USER])]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -38,15 +50,29 @@ class UserController extends Controller
         Gate::authorize('create', User::class);
 
         $validated = $request->validate($this->rules(), $this->messages());
+        $asTeam = $validated['login'] === self::LOGIN_GROEPSADMIN;
         $links = $this->functionLinks((string) $request->input('functions'));
 
-        $user = DB::transaction(function () use ($request, $validated, $links) {
-            $user = User::create([...$this->accountFields($validated), 'password' => Str::random(64)]);
-            $user->forceFill(['kind' => User::KIND_TEAM, 'is_admin' => $this->wantsAdmin($request)])->save();
-            $user->functionLinks()->createMany($links);
+        $user = DB::transaction(function () use ($request, $validated, $asTeam, $links) {
+            $user = new User([...Arr::only($validated, ['name', 'email']), 'password' => Str::random(64)]);
+
+            if ($asTeam) {
+                $user->group_number = strtoupper($validated['group_number']);
+                $user->forceFill(['kind' => User::KIND_TEAM, 'is_admin' => $this->wantsAdmin($request)])->save();
+                $user->functionLinks()->createMany($links);
+            } else {
+                $user->forceFill(['kind' => User::KIND_USER, 'is_admin' => false])->save();
+            }
 
             return $user;
         });
+
+        if (! $asTeam) {
+            $user->sendPasswordInvitation();
+
+            return redirect()->route('gebruikers.index')
+                ->with('status', "{$user->name} is aangemaakt en kreeg een e-mail om een wachtwoord in te stellen.");
+        }
 
         return redirect()->route('gebruikers.index')->with('status', "{$user->name} is aangemaakt.");
     }
@@ -63,16 +89,46 @@ class UserController extends Controller
         Gate::authorize('update', $gebruiker);
 
         $validated = $request->validate($this->rules($gebruiker), $this->messages());
+        $wasTeam = $gebruiker->isTeam();
+        $toTeam = $validated['login'] === self::LOGIN_GROEPSADMIN;
         $links = $this->functionLinks((string) $request->input('functions'));
 
-        DB::transaction(function () use ($request, $gebruiker, $validated, $links) {
-            $gebruiker->update($this->accountFields($validated));
-            if ($request->user()->can('markAdmin', User::class)) {
-                $gebruiker->forceFill(['is_admin' => $request->boolean('is_admin')])->save();
+        DB::transaction(function () use ($request, $gebruiker, $validated, $wasTeam, $toTeam, $links) {
+            $gebruiker->fill(Arr::only($validated, ['name', 'email']));
+
+            if ($toTeam) {
+                $gebruiker->group_number = strtoupper($validated['group_number']);
+                $gebruiker->forceFill(['kind' => User::KIND_TEAM]);
+                if ($request->user()->can('markAdmin', User::class)) {
+                    $gebruiker->forceFill(['is_admin' => $request->boolean('is_admin')]);
+                }
+                $gebruiker->save();
+
+                $gebruiker->functionLinks()->delete();
+                $gebruiker->functionLinks()->createMany($links);
+            } else {
+                // A password account is never an admin: switching back clears the mark.
+                $gebruiker->group_number = null;
+                $gebruiker->forceFill(['kind' => User::KIND_USER, 'is_admin' => false])->save();
+                $gebruiker->functionLinks()->delete();
             }
-            $gebruiker->functionLinks()->delete();
-            $gebruiker->functionLinks()->createMany($links);
+
+            if ($wasTeam !== $toTeam) {
+                $gebruiker->dropPassword();
+            }
         });
+
+        if ($wasTeam && ! $toTeam) {
+            $gebruiker->sendPasswordInvitation();
+
+            return redirect()->route('gebruikers.index')
+                ->with('status', "{$gebruiker->name} logt nu in met een wachtwoord en kreeg een e-mail om er een in te stellen.");
+        }
+
+        if (! $wasTeam && $toTeam) {
+            return redirect()->route('gebruikers.index')
+                ->with('status', "{$gebruiker->name} logt nu in via de Groepsadmin; het wachtwoord werkt niet meer.");
+        }
 
         return redirect()->route('gebruikers.index')->with('status', "{$gebruiker->name} is bijgewerkt.");
     }
@@ -94,18 +150,6 @@ class UserController extends Controller
     private function wantsAdmin(Request $request): bool
     {
         return $request->user()->can('markAdmin', User::class) && $request->boolean('is_admin');
-    }
-
-    /**
-     * @param  array<string, mixed>  $validated
-     * @return array<string, mixed>
-     */
-    private function accountFields(array $validated): array
-    {
-        return [
-            ...Arr::only($validated, ['name', 'email']),
-            'group_number' => strtoupper($validated['group_number']),
-        ];
     }
 
     /**
@@ -137,7 +181,8 @@ class UserController extends Controller
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)->ignore($user)],
-            'group_number' => ['required', 'string', 'regex:/^[A-Za-z0-9]{6}$/'],
+            'login' => ['required', Rule::in([self::LOGIN_PASSWORD, self::LOGIN_GROEPSADMIN])],
+            'group_number' => ['exclude_unless:login,'.self::LOGIN_GROEPSADMIN, 'required', 'string', 'regex:/^[A-Za-z0-9]{6}$/'],
             'functions' => ['bail', 'nullable', 'string', function (string $attribute, mixed $value, Closure $fail) {
                 if ($this->functionLinks($value) === null) {
                     $fail('Een functiecode is een korte code zonder spaties, bv. GRL.');
@@ -152,6 +197,8 @@ class UserController extends Controller
     private function messages(): array
     {
         return [
+            'login.required' => 'Kies hoe dit account inlogt.',
+            'login.in' => 'Kies hoe dit account inlogt.',
             'group_number.required' => 'Vul het groepsnummer van dit team in.',
             'group_number.regex' => 'Een groepsnummer bestaat uit 6 letters en cijfers, bv. O3100D.',
         ];

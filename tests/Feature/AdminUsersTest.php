@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\AccountFunction;
 use App\Models\User;
+use App\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -25,6 +27,7 @@ class AdminUsersTest extends TestCase
         return [
             'name' => 'District Klaas',
             'email' => 'klaas@example.com',
+            'login' => 'groepsadmin',
             'group_number' => 'O3100D',
             'functions' => "DC\nADC",
             ...$overrides,
@@ -68,7 +71,7 @@ class AdminUsersTest extends TestCase
     {
         $this->actingAs(User::factory()->admin()->create())->get('/organisatie/gebruikers')
             ->assertOk()->assertSee('>Gebruikers &amp; teams<', false)
-            ->assertSee('Team toevoegen')->assertDontSee('Gebruiker toevoegen');
+            ->assertSee('Gebruiker of team toevoegen');
     }
 
     public function test_admin_creates_a_team_with_one_group_and_its_function_codes(): void
@@ -253,7 +256,7 @@ class AdminUsersTest extends TestCase
         $this->assertModelExists($other);
     }
 
-    public function test_index_lists_teams_only_with_their_group_and_codes(): void
+    public function test_index_lists_teams_with_their_group_and_codes(): void
     {
         $actor = User::factory()->admin()->create(['name' => 'Actor Admin']);
         $plain = User::factory()->create(['name' => 'Gewone Leiding', 'group_number' => 'O3100D']);
@@ -265,7 +268,7 @@ class AdminUsersTest extends TestCase
         $response = $this->actingAs($actor)->get('/organisatie/gebruikers')->assertOk();
         $response->assertSee('Gewone Leiding')->assertSee('O3100D')->assertSee('>DC<', false)
             ->assertSee('Andere Beheerder')->assertSee('Beheerder')
-            ->assertSee('Nog geen groep gekoppeld')
+            ->assertSee('nog geen functies gekoppeld: niemand kan op dit team inloggen.')
             ->assertDontSee('Noodbeheerder')
             ->assertSee("/organisatie/gebruikers/{$plain->id}/edit", false)
             ->assertSee('action="'.route('gebruikers.destroy', $plain).'"', false)
@@ -297,5 +300,118 @@ class AdminUsersTest extends TestCase
         $this->actingAs($admin)->delete("/organisatie/gebruikers/{$user->id}");
 
         $this->assertSame(0, AccountFunction::count());
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function gebruiker(array $overrides = []): array
+    {
+        return ['name' => 'Externe Trainer', 'email' => 'trainer@example.com', 'login' => 'password', ...$overrides];
+    }
+
+    public function test_admin_creates_a_gebruiker_who_gets_a_password_invitation(): void
+    {
+        Notification::fake();
+        $admin = User::factory()->local()->create();
+
+        $this->actingAs($admin)->post('/organisatie/gebruikers', $this->gebruiker([
+            'group_number' => 'O3100D', 'functions' => 'DC', 'is_admin' => '1',
+        ]))->assertRedirect('/organisatie/gebruikers');
+
+        $user = User::where('email', 'trainer@example.com')->firstOrFail();
+        $this->assertSame(User::KIND_USER, $user->kind);
+        $this->assertFalse($user->is_admin, 'a password account is never an admin');
+        $this->assertNull($user->group_number);
+        $this->assertSame(0, $user->functionLinks()->count());
+        Notification::assertSentTo($user, ResetPassword::class, fn (ResetPassword $mail) => $mail->newAccount);
+    }
+
+    public function test_the_login_choice_is_required_and_the_group_only_for_groepsadmin(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->post('/organisatie/gebruikers', $this->gebruiker(['login' => '']))
+            ->assertSessionHasErrors(['login' => 'Kies hoe dit account inlogt.']);
+        $this->actingAs($admin)->post('/organisatie/gebruikers', $this->gebruiker(['group_number' => 'nonsense']))
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_converting_a_gebruiker_to_a_team_drops_the_password(): void
+    {
+        Notification::fake();
+        $admin = User::factory()->admin()->create();
+        $user = User::factory()->passwordUser()->create();
+        $token = $user->remember_token;
+
+        $this->actingAs($admin)->put("/organisatie/gebruikers/{$user->id}", $this->team(['email' => $user->email]))
+            ->assertRedirect('/organisatie/gebruikers')
+            ->assertSessionHas('status', fn (string $status) => str_contains($status, 'het wachtwoord werkt niet meer'));
+
+        $user->refresh();
+        $this->assertSame(User::KIND_TEAM, $user->kind);
+        $this->assertSame('O3100D', $user->group_number);
+        $this->assertFalse(Hash::check('password', $user->password));
+        $this->assertNotSame($token, $user->remember_token);
+        Notification::assertNothingSent();
+    }
+
+    public function test_converting_a_team_back_to_a_gebruiker_strips_functions_and_admin_and_invites(): void
+    {
+        Notification::fake();
+        $local = User::factory()->local()->create();
+        $team = User::factory()->admin()->create(['group_number' => 'O3000P']);
+        $team->functionLinks()->create(['function_code' => 'GRL']);
+
+        $this->actingAs($local)->put("/organisatie/gebruikers/{$team->id}", $this->gebruiker([
+            'name' => $team->name, 'email' => $team->email, 'is_admin' => '1',
+        ]))->assertRedirect('/organisatie/gebruikers');
+
+        $team->refresh();
+        $this->assertSame(User::KIND_USER, $team->kind);
+        $this->assertFalse($team->is_admin);
+        $this->assertNull($team->group_number);
+        $this->assertSame(0, $team->functionLinks()->count());
+        Notification::assertSentTo($team, ResetPassword::class, fn (ResetPassword $mail) => $mail->newAccount);
+    }
+
+    public function test_a_team_admin_cannot_strip_an_admin_team(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $other = User::factory()->admin()->create(['group_number' => 'O3000P']);
+
+        $this->actingAs($admin)->put("/organisatie/gebruikers/{$other->id}", $this->gebruiker(['email' => $other->email]))
+            ->assertForbidden();
+        $this->assertTrue($other->fresh()->is_admin);
+        $this->assertSame(User::KIND_TEAM, $other->fresh()->kind);
+    }
+
+    public function test_the_list_shows_gebruikers_and_teams_but_not_fallback_admins(): void
+    {
+        $admin = User::factory()->admin()->create(['name' => 'Gouw Admin', 'group_number' => 'O3000P']);
+        User::factory()->passwordUser()->create(['name' => 'Externe Trainer']);
+        User::factory()->local()->create(['name' => 'Noodbeheerder']);
+
+        $this->actingAs($admin)->get('/organisatie/gebruikers')->assertOk()
+            ->assertSee('Externe Trainer')->assertSee('Gebruiker, logt in met wachtwoord.')
+            ->assertSee('Team via de Groepsadmin, O3000P')
+            ->assertDontSee('Noodbeheerder');
+    }
+
+    public function test_the_form_offers_the_login_choice_with_the_right_warning(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $user = User::factory()->passwordUser()->create();
+        $team = $this->teamAccount('O3100D', 'DC');
+
+        $this->actingAs($admin)->get("/organisatie/gebruikers/{$user->id}/edit")->assertOk()
+            ->assertSee('name="login" value="password" checked', false)
+            ->assertSee('Het huidige wachtwoord werkt dan niet meer.')
+            ->assertSee('js/account-form.js', false);
+
+        $this->actingAs($admin)->get("/organisatie/gebruikers/{$team->id}/edit")->assertOk()
+            ->assertSee('name="login" value="groepsadmin" checked', false)
+            ->assertSee("Groep, functies en beheerdersrechten vallen weg, en er gaat een e-mail naar {$team->email} om een wachtwoord te kiezen.");
     }
 }

@@ -29,7 +29,7 @@ class LoginController extends Controller
             'password.required' => 'Vul je wachtwoord in.',
         ]);
 
-        if (! Auth::attempt([...$credentials, 'kind' => User::KIND_LOCAL], $request->boolean('remember'))) {
+        if (! Auth::attempt([...$credentials, 'kind' => User::PASSWORD_KINDS], $request->boolean('remember'))) {
             throw ValidationException::withMessages([
                 'email' => 'Deze combinatie van e-mailadres en wachtwoord is niet correct.',
             ]);

@@ -71,21 +71,33 @@ O3X00D for a district). Access is derived from those functions.
 
 ### Accounts
 
-Two kinds of user, by a new `kind` column:
+*(Revised 2026-12-09: Robin wants to keep password accounts next to Groepsadmin teams, so the
+site keeps working if Keycloak goes down and districts can convert one at a time.)*
 
-- **`local`** (fallback admin): name, email, password, `is_admin = true`. Logs in with the
-  password form only. Created and changed only on the server (`LocalAdminSeeder` or a
-  command); read-only in the user screen. Never has function links.
-- **`team`**: name, team email, no usable password, `is_admin` true or false. Logs in
-  through Keycloak only. Created and edited in the user screen.
+Three kinds of user, by the `kind` column. An account logs in **either** with a password
+**or** through the Groepsadmin, never both:
 
-The password form and password reset only accept `local` accounts.
+| Kind | Logs in with | Admin | Managed |
+|---|---|---|---|
+| **`local`** (fallback admin) | password | always | on the server only (`php artisan user:create`); not listed on the screen |
+| **`user`** (gebruiker) | password | never | Gebruikers & teams |
+| **`team`** | Groepsadmin: one group (`users.group_number`) + function codes | only when a fallback admin marks it | Gebruikers & teams |
+
+Admin rights through the website therefore only exist on teams, handed out by a fallback
+admin. The password form and password reset accept `local` and `user` accounts.
+
+**Switching** (the edit form's "Inloggen met: Wachtwoord / Groepsadmin"):
+- **Gebruiker → team:** group and codes are set; the password is made unusable and the
+  account's sessions end.
+- **Team → gebruiker:** group and codes are removed, the admin mark is cleared, the
+  password is made unusable, sessions end, and the account's email gets a "choose your
+  password" link (the account email must be a mailbox the team reads).
 
 ### Function links
 
-New table `account_functions`: `user_id`, `group_number`, `function_code` (unique
-together). A team account can have any mix of links, so each level can mix and match.
-Links can only be added to `team` accounts.
+Table `account_functions`: `user_id`, `function_code` (unique together). The team's group is
+`users.group_number`; a member matches when they hold one of the codes **in that group**.
+Codes are stored and compared in capitals.
 
 ### The translator
 
@@ -120,11 +132,11 @@ API's response.
   manages the site's content like today.
 - `ActivityPolicy` is unchanged: the account owning the activity, or an admin.
 - New `UserPolicy` for the user screen, the one place this lives:
-  - **Any admin** can create, edit, link functions to and delete **non-admin team
-    accounts**.
+  - **Any admin** can create, edit, convert and delete **gebruikers and non-admin
+    teams**.
   - **Only a fallback admin** (logged in as a `local` account) can mark a team account
-    as admin or unmark it, and edit, change the links of, or delete a team account that
-    is admin. Otherwise a gouw admin could make new admins by adding a link.
+    as admin or unmark it, and edit, convert, change the links of, or delete a team
+    account that is admin. Otherwise a gouw admin could make new admins by adding a link.
   - **Nobody** changes `local` accounts through the site, other than their own password
     on the profile page.
 - Ending sessions or deleting a team account logs all its members out; that is fine.
@@ -149,10 +161,9 @@ now the team's address.
 
 ### Existing data
 
-Migration: add `kind`; existing `is_admin` users become `local`, all others become
-`team` and their passwords are made unusable. Production then has the district accounts
-as team accounts (the three activities, all district Klaas, stay with the Klaas account);
-the fallback admin links the functions to each of them. No other data migration.
+Migration: add `kind` and `group_number`; existing `is_admin` users become `local`, all
+others become `user` and **keep their password**. Nobody is locked out at deploy; an admin
+converts each district to a team when ready.
 
 ### Development and tests
 

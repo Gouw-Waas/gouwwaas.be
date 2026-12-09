@@ -35,7 +35,7 @@
                 @endunless
             </div>
 
-            @if ($user->isLocal())
+            @if ($user->usesPassword())
             <div class="card">
                 <h2>Wachtwoord wijzigen</h2>
 
