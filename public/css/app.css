@@ -1354,6 +1354,42 @@ a.group-row:hover .group-name { color: var(--olive); }
     margin-top: 20px;
 }
 
+/* Link to the minimal page, for the activity's organisers */
+.share-link {
+    max-width: 640px;
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, .92);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    text-shadow: none;
+}
+
+.share-link label { display: block; margin-bottom: 6px; font-weight: 700; font-size: .9375rem; }
+.share-link-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.share-link-row input { flex: 1 1 260px; min-width: 0; font-size: .9375rem; }
+
+/* Minimal activity page (activiteiten.minimal): only the organiser above the activity */
+.minimal-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.minimal-header-inner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+}
+
+.minimal-header-logo { height: 56px; width: auto; max-width: 120px; object-fit: contain; }
+.minimal-header-text { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+.minimal-header-label { color: var(--muted); font-size: .8125rem; }
+.minimal-header-name { font-family: var(--font-heading); font-size: 1.25rem; color: var(--ink); }
+.minimal-header-link { font-size: .9375rem; font-weight: 700; color: var(--olive); }
+
 .activity-layout {
     display: grid;
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);

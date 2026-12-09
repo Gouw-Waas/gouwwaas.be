@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\PublicFile;
 use Database\Factories\ActivityFactory;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -312,6 +313,45 @@ class Activity extends Model
     public function organiserLabel(): ?string
     {
         return $this->organiserGroup->name ?? $this->trainingLeadLabel();
+    }
+
+    /** Session key: the ids of the activities this visitor opened through their minimal page. */
+    public const MINIMAL_SESSION_KEY = 'minimal_activities';
+
+    /**
+     * Remember that this visitor came in through the minimal page, so the registration page and the
+     * page Mollie sends them back to stay minimal as well.
+     */
+    public function rememberMinimal(Session $session): void
+    {
+        $ids = $session->get(self::MINIMAL_SESSION_KEY, []);
+
+        if (! in_array($this->getKey(), $ids, true)) {
+            $session->put(self::MINIMAL_SESSION_KEY, [...$ids, $this->getKey()]);
+        }
+    }
+
+    public function forgetMinimal(Session $session): void
+    {
+        $ids = $session->get(self::MINIMAL_SESSION_KEY, []);
+
+        if (in_array($this->getKey(), $ids, true)) {
+            $session->put(self::MINIMAL_SESSION_KEY, array_values(array_diff($ids, [$this->getKey()])));
+        }
+    }
+
+    public function isMinimalFor(Session $session): bool
+    {
+        return in_array($this->getKey(), $session->get(self::MINIMAL_SESSION_KEY, []), true);
+    }
+
+    /**
+     * Who organises the activity, for the bar on the minimal page: the responsible group, else the
+     * training lead (gouw or district), else the organisation itself.
+     */
+    public function organiserName(): string
+    {
+        return $this->organiserLabel() ?? Organisation::current()->name;
     }
 
     /**
