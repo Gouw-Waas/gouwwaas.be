@@ -1,21 +1,18 @@
 @extends('layouts.app')
 
-@section('title', 'Gebruikers')
+@section('title', 'Gebruikers & teams')
 
-{{-- Organisatie → Gebruikers (admins). --}}
+{{-- Organisatie → Gebruikers & teams (admins). Fallback admins are managed on the server and not listed. --}}
 @section('content')
     <section class="page-header">
-        <div class="container">
+        <div class="container page-header-row">
             <h1>Organisatie</h1>
+            <a href="{{ route('gebruikers.create') }}" class="button add-in-header">Gebruiker of team toevoegen</a>
         </div>
         @include('organisatie._tabs')
     </section>
 
     <section class="container section">
-        <div class="section-actions">
-            <a href="{{ route('gebruikers.create') }}" class="button">Gebruiker toevoegen</a>
-        </div>
-
         @error('user')
             <p class="flash flash-error" role="alert">{{ $message }}</p>
         @enderror
@@ -29,6 +26,10 @@
                             @if ($user->is_admin)
                                 <span class="badge">Beheerder</span>
                             @endif
+                            @if ($user->isTeam())
+                                {{-- One chip for the whole team: its group and the function codes within it. --}}
+                                <span class="chip chip-static">Team voor {{ $user->group_number }}: {{ $user->functionLinks->pluck('function_code')->sort()->implode(', ') ?: '–' }}</span>
+                            @endif
                             @if ($user->is(auth()->user()))
                                 <span class="badge badge-muted">Jij</span>
                             @endif
@@ -37,26 +38,35 @@
                     </div>
 
                     <div class="user-actions">
-                        <a href="{{ route('gebruikers.edit', $user) }}" class="button button-ghost button-small">Bewerken</a>
+                        @can('update', $user)
+                            <a href="{{ route('gebruikers.edit', $user) }}" class="button button-ghost button-small">Bewerken</a>
+                        @endcan
 
-                        <form method="POST" action="{{ route('gebruikers.wachtwoord-reset', $user) }}"
-                              data-confirm="Wachtwoord van {{ $user->name }} resetten?" data-confirm-button="Wachtwoord resetten"
-                              data-confirm-text="Het huidige wachtwoord wordt meteen ongeldig en {{ $user->name }} wordt overal afgemeld. Er gaat een e-mail naar {{ $user->email }} om een nieuw wachtwoord te kiezen.">
-                            @csrf
-                            <button type="submit" class="button button-ghost button-small">Wachtwoord resetten</button>
-                        </form>
+                        @can('resetPassword', $user)
+                            <form method="POST" action="{{ route('gebruikers.wachtwoord-reset', $user) }}"
+                                  data-confirm="Wachtwoord van {{ $user->name }} resetten?" data-confirm-button="Wachtwoord resetten"
+                                  data-confirm-text="Het huidige wachtwoord wordt meteen ongeldig en {{ $user->name }} wordt overal afgemeld. Er gaat een e-mail naar {{ $user->email }} om een nieuw wachtwoord te kiezen.">
+                                @csrf
+                                <button type="submit" class="button button-ghost button-small">Wachtwoord resetten</button>
+                            </form>
+                        @endcan
 
-                        @unless ($user->is(auth()->user()))
+                        @can('delete', $user)
                             <form method="POST" action="{{ route('gebruikers.destroy', $user) }}"
-                                  data-confirm="{{ $user->name }} verwijderen?" data-confirm-text="{{ $user->name }} kan niet meer inloggen. Activiteiten van deze gebruiker blijven bestaan; beheerders kunnen ze nog beheren.">
+                                  data-confirm="{{ $user->name }} verwijderen?" data-confirm-text="Niemand kan nog op {{ $user->name }} inloggen. Activiteiten van dit account blijven bestaan; beheerders kunnen ze nog beheren.">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="button button-danger button-small">Verwijderen</button>
                             </form>
-                        @endunless
+                        @endcan
                     </div>
                 </li>
             @endforeach
         </ul>
+
+        {{-- On small screens the add button sits below the list instead of in the header. --}}
+        <div class="section-actions add-below-list">
+            <a href="{{ route('gebruikers.create') }}" class="button">Gebruiker of team toevoegen</a>
+        </div>
     </section>
 @endsection

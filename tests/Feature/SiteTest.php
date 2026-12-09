@@ -39,7 +39,7 @@ class SiteTest extends TestCase
 
     public function test_user_can_log_in_and_sees_their_name_on_the_profile_button(): void
     {
-        $user = User::factory()->create(['name' => 'Robin']);
+        $user = User::factory()->local()->create(['name' => 'Robin']);
 
         $this->post('/login', ['email' => $user->email, 'password' => 'password'])
             ->assertRedirect('/');
@@ -52,7 +52,7 @@ class SiteTest extends TestCase
 
     public function test_wrong_password_is_rejected(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->local()->create();
 
         $this->post('/login', ['email' => $user->email, 'password' => 'wrong'])
             ->assertSessionHasErrors('email');

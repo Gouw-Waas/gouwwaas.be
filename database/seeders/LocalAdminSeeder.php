@@ -18,11 +18,12 @@ class LocalAdminSeeder extends Seeder
     {
         $admin = User::firstOrNew(['email' => self::EMAIL]);
 
-        // is_admin can't be mass-assigned on purpose.
+        // is_admin and kind can't be mass-assigned on purpose.
         $admin->forceFill([
             'name' => 'Beheerder',
             'password' => self::PASSWORD,
             'is_admin' => true,
+            'kind' => User::KIND_LOCAL,
             'email_verified_at' => now(),
         ])->save();
     }

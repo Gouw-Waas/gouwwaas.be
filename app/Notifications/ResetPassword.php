@@ -7,7 +7,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 
 /**
  * Dutch password reset e-mail. With $newAccount it doubles as the invitation
- * for accounts created by an admin.
+ * for gebruikers created by an admin, or teams switched back to a password.
  */
 class ResetPassword extends BaseResetPassword
 {
@@ -25,7 +25,7 @@ class ResetPassword extends BaseResetPassword
             return (new MailMessage)
                 ->subject('Je account op de website van Gouw Waas')
                 ->greeting('Hallo '.$notifiable->name.'!')
-                ->line('Er is een account voor je aangemaakt op de website van Gouw Waas.')
+                ->line('Je account op de website van Gouw Waas logt voortaan in met een wachtwoord.')
                 ->line('Kies via onderstaande knop een wachtwoord om in te loggen.')
                 ->action('Wachtwoord instellen', $url)
                 ->line("Deze link is {$hours} uur geldig.")

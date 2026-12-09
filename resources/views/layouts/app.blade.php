@@ -38,8 +38,11 @@
                     <div class="account-actions">
                         <a href="{{ route('profiel') }}" @class(['button', 'button-ghost', 'button-small', 'account-profile', 'is-active' => request()->routeIs('profiel')]) title="Profiel">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-                            <span class="visually-hidden">Profiel van </span><span class="account-name">{{ auth()->user()->name }}</span>
+                            <span class="visually-hidden">Profiel van </span><span class="account-name">@include('layouts._account-label')</span>
                         </a>
+                        @if (\App\Auth\MemberSession::isMember(session()->driver()) && count(\App\Auth\MemberSession::accountIds(session()->driver())) > 1)
+                            <a href="{{ route('account.choose') }}" class="button button-ghost button-small">Ander account</a>
+                        @endif
                         @can('admin')
                             <a href="{{ route('organisatie.edit') }}" @class(['button', 'button-ghost', 'button-small', 'is-active' => request()->routeIs('organisatie.*', 'gebruikers.*', 'attest.*')])>Organisatie</a>
                         @endcan

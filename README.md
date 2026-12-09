@@ -83,21 +83,37 @@ The site is in Dutch (`APP_LOCALE=nl`).
 - `/privacy` – privacy statement (`resources/views/privacy.blade.php`), linked from the
   footer and the registration form. Update it (and its "laatst aangepast" date) when the
   site starts collecting or sharing other data
-- `/login` – login; once logged in the header shows "Welkom {naam}!"
+- `/login` – login: e-mail and password (gebruikers and fallback admins) or "Inloggen via de
+  Groepsadmin" (Keycloak, for teams); once logged in the header shows the member and the account
 - `/wachtwoord-vergeten` – request a password reset e-mail
-- `/profiel` – logged-in users: see name and e-mail, change password
+- `/profiel` – logged-in users: see name and e-mail; password accounts change their password
 - `/organisatie` – admins only ("Organisatie" in the header), four tabs: **Gegevens**
-  (the organisation's name, address and e-mail), **Gebruikers** (`/organisatie/gebruikers`:
-  add, edit and delete users, force a password reset), **Attest**
+  (the organisation's name, address and e-mail), **Gebruikers & teams** (`/organisatie/gebruikers`:
+  add, edit, convert and delete gebruikers and teams), **Attest**
   (`/organisatie/attest`: certificate stamp and preview) and **Extern attest**
   (`/organisatie/extern-attest`: certificates for an activity someone else organised)
 
-**Users and admins.** Admins (`users.is_admin`) manage the other users. The flag
-cannot be set through the website: the account that existed when the
-`add_is_admin_to_users_table` migration ran became the admin. New users get an
-e-mail to choose their own password; "Wachtwoord resetten" makes the current
-password unusable, logs the user out everywhere and e-mails a reset link. Reset
-links are valid for 24 hours.
+**Users and admins.** Every account logs in **either** with a password **or** through the
+Groepsadmin, never both (`users.kind`):
+
+- **Gebruiker** (`user`): e-mail and password, managed under Organisatie → Gebruikers & teams;
+  never an admin. A new gebruiker gets an e-mail to choose a password (valid 24 hours);
+  "Wachtwoord resetten" in the list makes the current password unusable, logs them out and
+  e-mails a new link.
+- **Team** (`team`): members log in with their scouts account (*Groepsadmin login*, via the
+  scouts Keycloak, client `O3000P`). A team belongs to one **group** (`users.group_number`,
+  e.g. `O3100D`) and lists **function codes** within that group (e.g. `DC`, `ADC`). A member
+  who holds one of those functions in that group gets that account (and can switch if several
+  match). Nothing about the member is stored in the database: name and check time live in the
+  session, which is re-checked against the Groepsadmin every 8 hours (`MEMBER_ACCESS_MAX_AGE`,
+  in minutes, default 480). Only a fallback admin can mark a team as admin.
+- **Fallback admin** (`local`): e-mail and password, always admin. Exists only on the server,
+  created with `php artisan user:create "Name" email`; not listed on the website.
+
+Switching an account on its edit form: **gebruiker → team** drops the password and logs the
+account out; **team → gebruiker** removes the group, the functions and the admin mark and
+e-mails a link to choose a password (so if Keycloak is down, teams can be turned back into
+gebruikers). Any admin manages gebruikers and non-admin teams; admin teams only a fallback admin.
 
 **Activities.** Every logged-in user can create activities (`/activiteiten/nieuw`)
 with a start (and optional end), location, description, registration deadline,
@@ -381,6 +397,7 @@ Add these under *Settings → Secrets and variables → Actions*:
 | `MAIL_PORT` | Optional, defaults to `587` (use `465` for SSL) |
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP login, usually the mailbox address and its password |
 | `MAIL_FROM_ADDRESS` | Optional, defaults to `gouwbureau@gouwwaas.be` |
+| `KEYCLOAK_CLIENT_SECRET` | Client secret of the `O3000P` client in the scouts Keycloak (login via the Groepsadmin). Without it, that login fails; the fallback admins' password login keeps working |
 | `MOLLIE_API_KEY` | Mollie API key for activity payments (`live_…` in production, from the Mollie dashboard under *Developers → API keys*). Without it, paid activities show an error at checkout |
 
 ### One-time server setup
@@ -395,11 +412,22 @@ mv public_html public_html.bak
 ln -s current/public public_html
 ```
 
-After the first deploy, create a login on the server:
+After the first deploy, create a fallback admin (password login) on the server:
 
 ```sh
 cd <DEPLOY_PATH>/current && php artisan user:create "Your Name" you@example.com
 ```
+
+### Deploy checklist for the Groepsadmin login
+
+1. Add the GitHub secret `KEYCLOAK_CLIENT_SECRET` (client secret of `O3000P`).
+2. In Keycloak, register the redirect URIs `https://<site>/login/scouts/callback` (and
+   locally `http://localhost:8000/login/scouts/callback`) on client `O3000P`.
+3. Merge to `main` (this deploys). Existing accounts become gebruikers and keep their
+   password; existing admins become fallback admins. Nobody is locked out.
+4. When a district is ready, an admin converts its account to a team on *Organisatie →
+   Gebruikers & teams* (group number plus function codes); from then on its password no
+   longer works.
 
 To roll back, re-run the workflow run of an earlier commit in the GitHub *Actions*
 tab, or on the server point the `current` symlink at a previous folder in `releases/`.

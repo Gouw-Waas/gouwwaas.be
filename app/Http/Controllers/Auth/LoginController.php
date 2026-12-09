@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Auth\MemberSession;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,13 +29,17 @@ class LoginController extends Controller
             'password.required' => 'Vul je wachtwoord in.',
         ]);
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (! Auth::attempt([...$credentials, 'kind' => User::PASSWORD_KINDS], $request->boolean('remember'))) {
             throw ValidationException::withMessages([
                 'email' => 'Deze combinatie van e-mailadres en wachtwoord is niet correct.',
             ]);
         }
 
         $request->session()->regenerate();
+
+        // A password login is no member login: drop whatever an earlier one left behind.
+        MemberSession::forget($request->session());
+        MemberSession::pullPreferredAccount($request->session());
 
         return redirect()->intended(route('home'));
     }

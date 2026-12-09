@@ -13,19 +13,29 @@
         <div class="stack">
             <div class="card">
                 <h2>Je gegevens</h2>
+                @php($member = \App\Auth\MemberSession::isMember(session()->driver()))
                 <dl class="details">
                     <div>
                         <dt>Naam</dt>
-                        <dd>{{ $user->name }}</dd>
+                        <dd>{{ $member ? \App\Auth\MemberSession::name(session()->driver()) : $user->name }}</dd>
                     </div>
+                    @if ($member)
+                        <div>
+                            <dt>Account</dt>
+                            <dd>{{ $user->name }}</dd>
+                        </div>
+                    @endif
                     <div>
                         <dt>E-mailadres</dt>
                         <dd>{{ $user->email }}</dd>
                     </div>
                 </dl>
-                <p class="muted small">Klopt je naam of e-mailadres niet? Vraag een beheerder om het aan te passen.</p>
+                @unless ($member)
+                    <p class="muted small">Klopt je naam of e-mailadres niet? Vraag een beheerder om het aan te passen.</p>
+                @endunless
             </div>
 
+            @if ($user->usesPassword())
             <div class="card">
                 <h2>Wachtwoord wijzigen</h2>
 
@@ -59,6 +69,7 @@
                     <p class="muted small form-note">Je blijft hier ingelogd; op andere toestellen word je uitgelogd.</p>
                 </form>
             </div>
+            @endif
         </div>
     </section>
 @endsection

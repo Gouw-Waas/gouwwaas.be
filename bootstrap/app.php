@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\RefreshMemberAccess;
 use App\Http\Middleware\SecurityHeaders;
 use Dotenv\Dotenv;
 use Dotenv\Repository\RepositoryBuilder;
@@ -21,6 +22,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
 
         // CSP and other security headers on every response.
         $middleware->append(SecurityHeaders::class);
+
+        // Members get their functions checked again every few hours.
+        $middleware->appendToGroup('web', RefreshMemberAccess::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

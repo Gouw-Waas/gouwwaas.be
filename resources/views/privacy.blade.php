@@ -95,6 +95,14 @@
                     (zie <a href="#cookies">cookies</a>) en houden foutmeldingen bij om problemen op te lossen.
                 </p>
 
+                <h3>Als je inlogt via de Groepsadmin</h3>
+                <p>
+                    Medewerkers loggen in via de Groepsadmin van Scouts en Gidsen Vlaanderen. We vragen daarbij je naam en welke
+                    functies je hebt, om te bepalen met welk team-account je mag werken. Van jou bewaren we niets buiten je sessie:
+                    die gegevens staan alleen tijdelijk in je sessie en verdwijnen als je uitlogt of de sessie verloopt. Je wachtwoord
+                    zien we nooit, dat blijft bij Scouts en Gidsen Vlaanderen.
+                </p>
+
                 <h2 id="waarom">Waarom en op welke grond?</h2>
                 <div class="table-scroll">
                     <table class="data-table privacy-table">

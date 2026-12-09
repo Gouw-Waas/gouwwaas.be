@@ -54,9 +54,24 @@ class SecurityHeaders
         return $response;
     }
 
+    /** " https://host[:port]" of the Keycloak server, or nothing when it isn't configured. */
+    private function keycloakOrigin(): string
+    {
+        $url = parse_url((string) config('services.keycloak.base_url'));
+
+        if (! isset($url['scheme'], $url['host'])) {
+            return '';
+        }
+
+        return ' '.$url['scheme'].'://'.$url['host'].(isset($url['port']) ? ':'.$url['port'] : '');
+    }
+
     private function policy(string $nonce, bool $secure, bool $payPage): string
     {
-        $formAction = "form-action 'self'".($payPage ? ' '.self::PAY_PAGE_FORM_TARGETS : '');
+        // A form post can end in a redirect to the Keycloak login (the periodic re-check of a
+        // member), and browsers check that redirect against form-action too. The pay page's
+        // any-https exception already covers it.
+        $formAction = "form-action 'self'".($payPage ? ' '.self::PAY_PAGE_FORM_TARGETS : $this->keycloakOrigin());
 
         $directives = [
             "default-src 'self'",

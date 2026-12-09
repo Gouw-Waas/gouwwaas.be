@@ -55,6 +55,10 @@ $env = [
     // Online payments for activities (live_… key in production). Without it, paid
     // activities can't be paid for: the checkout shows an error.
     'MOLLIE_API_KEY' => getenv('MOLLIE_API_KEY') ?: '',
+
+    // Logging in with the scouts account (Keycloak). Base URL, realm and client id have
+    // defaults in config/services.php; without the secret, that login fails.
+    'KEYCLOAK_CLIENT_SECRET' => getenv('KEYCLOAK_CLIENT_SECRET') ?: '',
 ];
 
 $lines = [];

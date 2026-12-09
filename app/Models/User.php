@@ -15,13 +15,25 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
-// is_admin is deliberately not fillable: it can't be set through any form.
-#[Fillable(['name', 'email', 'password'])]
+// is_admin and kind are deliberately not fillable: they can't be set through any form.
+#[Fillable(['name', 'email', 'password', 'group_number'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    /** A fallback admin with a password. */
+    public const KIND_LOCAL = 'local';
+
+    /** A password account managed on the website; never an admin. */
+    public const KIND_USER = 'user';
+
+    /** A shared account that members log into through Keycloak. */
+    public const KIND_TEAM = 'team';
+
+    /** The kinds that log in with a password (login form, password reset, profile). */
+    public const PASSWORD_KINDS = [self::KIND_LOCAL, self::KIND_USER];
 
     /**
      * Get the attributes that should be cast.
@@ -37,6 +49,28 @@ class User extends Authenticatable
         ];
     }
 
+    public function isLocal(): bool
+    {
+        return $this->kind === self::KIND_LOCAL;
+    }
+
+    public function isTeam(): bool
+    {
+        return $this->kind === self::KIND_TEAM;
+    }
+
+    /** Logs in with a password: a fallback admin or a gebruiker. */
+    public function usesPassword(): bool
+    {
+        return in_array($this->kind, self::PASSWORD_KINDS, true);
+    }
+
+    /** @return HasMany<AccountFunction, $this> */
+    public function functionLinks(): HasMany
+    {
+        return $this->hasMany(AccountFunction::class);
+    }
+
     /** @return HasMany<Activity, $this> */
     public function activities(): HasMany
     {
@@ -48,15 +82,14 @@ class User extends Authenticatable
      */
     public function sendPasswordResetNotification($token): void
     {
-        $this->notify(new ResetPassword($token, newAccount: false));
+        $this->notify(new ResetPassword($token));
     }
 
     /**
-     * Make the current password unusable, end all sessions and e-mail a reset link.
-     *
-     * @return string Password broker status (Password::RESET_LINK_SENT on success)
+     * Make any current password unusable and log the account out everywhere: used when an
+     * account switches between password and Groepsadmin login.
      */
-    public function forcePasswordReset(bool $newAccount = false): string
+    public function dropPassword(): void
     {
         $this->forceFill([
             'password' => Str::random(64),
@@ -64,11 +97,15 @@ class User extends Authenticatable
         ])->save();
 
         $this->endSessions();
+    }
 
-        $token = Password::broker()->createToken($this);
-        $this->notify(new ResetPassword($token, $newAccount));
-
-        return Password::RESET_LINK_SENT;
+    /**
+     * E-mail a "choose your password" link (a gebruiker that was just created, or a team
+     * switched back to a password).
+     */
+    public function sendPasswordInvitation(): void
+    {
+        $this->notify(new ResetPassword(Password::broker()->createToken($this), newAccount: true));
     }
 
     /**

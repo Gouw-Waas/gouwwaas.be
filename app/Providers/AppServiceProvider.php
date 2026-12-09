@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Auth\GroepsadminMemberDirectory;
+use App\Auth\MemberDirectory;
 use App\Models\User;
 use App\Payments\MolliePaymentGateway;
 use App\Payments\PaymentGateway;
@@ -12,6 +14,8 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use SocialiteProviders\Keycloak\KeycloakExtendSocialite;
+use SocialiteProviders\Manager\SocialiteWasCalled;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -21,6 +25,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(PaymentGateway::class, fn () => new MolliePaymentGateway(config('services.mollie.key')));
+        $this->app->bind(MemberDirectory::class, fn () => new GroepsadminMemberDirectory(config('gouw.member_api.base_url')));
     }
 
     /**
@@ -33,6 +38,8 @@ class AppServiceProvider extends ServiceProvider
         // /up (checked after every deploy) also needs a working database: a failure here
         // makes it answer 500 ("experiencing problems", without details).
         Event::listen(DiagnosingHealth::class, fn () => DB::select('select 1'));
+
+        Event::listen(SocialiteWasCalled::class, [KeycloakExtendSocialite::class, 'handle']);
 
         Password::defaults(fn () => Password::min(8));
 

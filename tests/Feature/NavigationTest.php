@@ -27,6 +27,61 @@ class NavigationTest extends TestCase
         $this->assertSame(0, preg_match_all('/aria-current="page"\s*>Home</', $html));
     }
 
+    /**
+     * @return array{member: array{name: string, accounts: list<int>, checked_at: int}}
+     */
+    private function memberSession(User ...$accounts): array
+    {
+        return ['member' => ['name' => 'Jan Janssens', 'accounts' => array_values(array_map(fn (User $u) => $u->id, $accounts)), 'checked_at' => now()->timestamp]];
+    }
+
+    public function test_the_header_shows_the_member_and_the_account(): void
+    {
+        $team = User::factory()->create(['name' => 'District Klaas']);
+
+        $this->actingAs($team)->withSession($this->memberSession($team))->get('/districten')->assertOk()
+            ->assertSee('Jan · District Klaas')
+            ->assertDontSee('Ander account');
+    }
+
+    public function test_a_member_without_a_name_just_sees_the_account(): void
+    {
+        $team = User::factory()->create(['name' => 'District Klaas']);
+        $session = ['member' => ['name' => '', 'accounts' => [$team->id], 'checked_at' => now()->timestamp]];
+
+        $this->actingAs($team)->withSession($session)->get('/districten')->assertOk()
+            ->assertSee('District Klaas')
+            ->assertDontSee('· District Klaas');
+    }
+
+    public function test_a_member_with_two_accounts_can_switch(): void
+    {
+        $a = User::factory()->create(['name' => 'District Klaas']);
+        $b = User::factory()->create(['name' => 'Groep Lelie']);
+
+        $this->actingAs($a)->withSession($this->memberSession($a, $b))->get('/districten')->assertOk()
+            ->assertSee('Ander account')
+            ->assertSee(route('account.choose'), false);
+    }
+
+    public function test_a_password_user_sees_just_their_name(): void
+    {
+        $user = User::factory()->local()->create(['name' => 'Robin']);
+
+        $this->actingAs($user)->get('/districten')->assertOk()
+            ->assertSee('Robin')
+            ->assertDontSee('Ander account')
+            ->assertDontSee('Robin ·');
+    }
+
+    public function test_the_guest_login_button_goes_to_the_login_page(): void
+    {
+        $html = $this->get('/districten')->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="'.route('login').'"', $html);
+        $this->assertStringNotContainsString('href="'.route('login.scouts').'"', $html);
+    }
+
     public function test_subpages_mark_their_section(): void
     {
         $activity = Activity::factory()->create();

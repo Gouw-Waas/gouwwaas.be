@@ -2,7 +2,7 @@
 <nav class="container subtabs" aria-label="Organisatie">
     @foreach ([
         ['Gegevens', route('organisatie.edit'), ['organisatie.*']],
-        ['Gebruikers', route('gebruikers.index'), ['gebruikers.*']],
+        ['Gebruikers & teams', route('gebruikers.index'), ['gebruikers.*']],
         ['Attest', route('attest.instellingen'), ['attest.instellingen*', 'attest.voorbeeld']],
         ['Extern attest', route('attest.extern'), ['attest.extern*']],
     ] as [$label, $url, $patterns])

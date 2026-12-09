@@ -23,6 +23,15 @@ return [
         'key' => env('MOLLIE_API_KEY'),
     ],
 
+    // Logging in with the scouts account (Scouts en Gidsen Vlaanderen's Keycloak).
+    'keycloak' => [
+        'client_id' => env('KEYCLOAK_CLIENT_ID', 'O3000P'),
+        'client_secret' => env('KEYCLOAK_CLIENT_SECRET'),
+        'redirect' => '/login/scouts/callback',
+        'base_url' => env('KEYCLOAK_BASE_URL', 'https://login.scoutsengidsenvlaanderen.be'),
+        'realms' => env('KEYCLOAK_REALM', 'scouts'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

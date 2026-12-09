@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Auth\MemberAccess;
+use App\Auth\MemberDirectory;
+use App\Auth\MemberDirectoryUnavailable;
+use App\Auth\MemberSession;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
+use Laravel\Socialite\Two\User as SocialiteUser;
+use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirect;
+use Throwable;
+
+class ScoutsLoginController extends Controller
+{
+    private const FAILED = 'Inloggen via de Groepsadmin is niet gelukt. Probeer het opnieuw.';
+
+    public function redirect(): SymfonyRedirect
+    {
+        return Socialite::driver('keycloak')->redirect();
+    }
+
+    public function callback(Request $request, MemberDirectory $directory, MemberAccess $access): RedirectResponse
+    {
+        if ($request->query('error')) {
+            return $this->refuse($request, self::FAILED);
+        }
+
+        try {
+            $member = Socialite::driver('keycloak')->user();
+        } catch (InvalidStateException) {
+            // Expired or tampered login attempt: the same as a cancelled one.
+            return $this->refuse($request, self::FAILED);
+        } catch (Throwable $e) {
+            // Wrong secret or realm, Keycloak down, a bug: someone has to see this.
+            report($e);
+
+            return $this->refuse($request, self::FAILED);
+        }
+
+        if (! $member instanceof SocialiteUser) {
+            return $this->refuse($request, self::FAILED);
+        }
+
+        try {
+            $functions = $directory->functionsFor($member->token);
+        } catch (MemberDirectoryUnavailable) {
+            return $this->refuse($request, 'We konden je functies niet ophalen bij de Groepsadmin. Probeer het later opnieuw.');
+        }
+
+        $accounts = $access->accountsFor($functions);
+
+        if ($accounts->isEmpty()) {
+            return $this->refuse($request, 'Je hebt geen functie in de gouw of een district die toegang geeft tot deze website.');
+        }
+
+        $session = $request->session();
+        $session->regenerate();
+        MemberSession::start($session, (string) $member->getName(), $accounts->pluck('id')->all());
+
+        $preferred = MemberSession::pullPreferredAccount($session);
+        $account = $accounts->firstWhere('id', $preferred) ?? ($accounts->count() === 1 ? $accounts->first() : null);
+
+        if (! $account instanceof User) {
+            return redirect()->route('account.choose');
+        }
+
+        Auth::login($account);
+
+        return redirect()->intended(route('home'));
+    }
+
+    private function refuse(Request $request, string $message): RedirectResponse
+    {
+        // A refused (re-)login must leave nothing usable behind.
+        if (MemberSession::isMember($request->session())) {
+            Auth::logout();
+        }
+        MemberSession::forget($request->session());
+
+        // /login is for guests only: someone who is still logged in (a password admin) would
+        // be bounced from it and lose the message, so show it on the home page instead.
+        if (Auth::check()) {
+            return redirect()->route('home')->with('status', $message);
+        }
+
+        return redirect()->route('login')->withErrors(['scouts' => $message]);
+    }
+}
