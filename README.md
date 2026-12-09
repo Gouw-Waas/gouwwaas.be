@@ -105,7 +105,7 @@ Groepsadmin, never both (`users.kind`):
   e.g. `O3100D`) and lists **function codes** within that group (e.g. `DC`, `ADC`). The team
   form suggests the codes the website knows (the organisation, the districts and the scouting
   groups) and warns, without blocking, about any other code; the list marks such a team with
-  an orange "!". A team for a group outside the gouw is fine. A member
+  an orange "!" ("Onbekend groepsnummer"). A team for a group outside the gouw is fine. A member
   who holds one of those functions in that group gets that account (and can switch if several
   match). Nothing about the member is stored in the database: name and check time live in the
   session, which is re-checked against the Groepsadmin every 8 hours (`MEMBER_ACCESS_MAX_AGE`,

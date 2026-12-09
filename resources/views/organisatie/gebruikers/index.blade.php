@@ -31,7 +31,7 @@
                                 @php($groupLabel = $groupCodes[strtoupper((string) $user->group_number)] ?? null)
                                 <span class="chip chip-static">Team voor {{ $groupLabel ? $groupLabel.' ('.$user->group_number.')' : ($user->group_number ?: '–') }}: {{ $user->functionLinks->pluck('function_code')->sort()->implode(', ') ?: '–' }}</span>
                                 @unless ($groupLabel)
-                                    <span class="code-warning" title="Onbekende code" aria-label="Onbekende code" role="img">!</span>
+                                    <span class="code-warning" title="Onbekend groepsnummer" aria-label="Onbekend groepsnummer" role="img">!</span>
                                 @endunless
                             @endif
                             @if ($user->is(auth()->user()))

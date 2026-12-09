@@ -43,7 +43,7 @@ class AdminUsersTest extends TestCase
             ->assertSee('<datalist id="group-codes">', false)
             ->assertSee('<option value="O3100D">District Klaas</option>', false)
             ->assertSee('<option value="O3000P">Gouw Waas</option>', false)
-            ->assertSee('Deze code hoort niet bij de gouw, een district of een groep op de website. Klopt hij?')
+            ->assertSee('Dit groepsnummer hoort niet bij de gouw, een district of een groep op de website. Klopt het?')
             ->assertSee('js/group-code-check.js', false);
     }
 
@@ -277,7 +277,7 @@ class AdminUsersTest extends TestCase
             ->get('/organisatie/gebruikers')
             ->assertOk()
             ->assertSee('Team voor District Klaas (O3100D): GRL')
-            ->assertDontSee('aria-label="Onbekende code"', false);
+            ->assertDontSee('aria-label="Onbekend groepsnummer"', false);
     }
 
     public function test_a_team_for_an_unknown_code_is_flagged(): void
@@ -288,7 +288,7 @@ class AdminUsersTest extends TestCase
             ->get('/organisatie/gebruikers')
             ->assertOk()
             ->assertSee('Team voor O9999X: GRL')
-            ->assertSee('aria-label="Onbekende code"', false);
+            ->assertSee('aria-label="Onbekend groepsnummer"', false);
     }
 
     public function test_a_team_without_a_group_number_is_flagged(): void
@@ -299,7 +299,7 @@ class AdminUsersTest extends TestCase
             ->get('/organisatie/gebruikers')
             ->assertOk()
             ->assertSee('Zonder Groep')
-            ->assertSee('aria-label="Onbekende code"', false);
+            ->assertSee('aria-label="Onbekend groepsnummer"', false);
     }
 
     public function test_index_lists_teams_with_their_group_and_codes(): void
