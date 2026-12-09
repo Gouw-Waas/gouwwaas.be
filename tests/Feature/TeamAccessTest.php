@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\District;
 use App\Models\Role;
+use App\Models\ScoutGroup;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -191,5 +193,119 @@ class TeamAccessTest extends TestCase
             ->assertSee('name="user_id"', false)
             ->assertSee('<option value="'.$team->id.'" selected', false);
         $this->actingAs($team)->get("/wie-is-wie/{$role->id}/bewerken")->assertDontSee('name="user_id"', false);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function group(array $overrides = []): array
+    {
+        return [
+            'name' => 'Sint-Test',
+            'number' => 'O3199G',
+            'type' => 'gemengd',
+            'district' => 'klaas',
+            'street' => 'Teststraat 1',
+            'postal_code' => '9100',
+            'city' => 'Sint-Niklaas',
+            ...$overrides,
+        ];
+    }
+
+    private function groupIn(string $district): ScoutGroup
+    {
+        return ScoutGroup::where('district', $district)->firstOrFail();
+    }
+
+    public function test_a_district_team_edits_its_district_but_not_another(): void
+    {
+        $this->actingAs($this->team('O3100D'));
+
+        $this->get('/districten/klaas/bewerken')->assertOk();
+        $this->put('/districten/klaas', ['name' => 'Klaasland', 'color' => '#123456'])->assertSessionHasNoErrors();
+        $this->assertSame('Klaasland', District::where('key', 'klaas')->value('name'));
+
+        $this->get('/districten/durme/bewerken')->assertForbidden();
+        $this->put('/districten/durme', ['name' => 'Weg', 'color' => '#123456'])->assertForbidden();
+    }
+
+    public function test_a_district_team_adds_edits_and_deletes_groups_in_its_district(): void
+    {
+        $this->actingAs($this->team('O3100D'));
+
+        $this->get('/districten/groepen/nieuw?district=klaas')->assertOk();
+        $this->post('/districten/groepen', $this->group())->assertSessionHasNoErrors();
+        $group = ScoutGroup::where('number', 'O3199G')->firstOrFail();
+
+        $this->get("/districten/groepen/{$group->id}/bewerken")->assertOk();
+        $this->put("/districten/groepen/{$group->id}", $this->group(['name' => 'Sint-Ander', 'number' => 'O3198G']))->assertSessionHasNoErrors();
+        $this->assertSame(['Sint-Ander', 'O3198G'], [$group->fresh()->name, $group->fresh()->number]);
+
+        $this->delete("/districten/groepen/{$group->id}")->assertRedirect();
+        $this->assertNull($group->fresh());
+    }
+
+    public function test_a_district_team_cannot_touch_other_districts_groups(): void
+    {
+        $this->actingAs($this->team('O3100D'));
+        $theirs = $this->groupIn('durme');
+        $mine = $this->groupIn('klaas');
+
+        $this->post('/districten/groepen', $this->group(['district' => 'durme']))->assertSessionHasErrors('district');
+        $this->assertNull(ScoutGroup::where('number', 'O3199G')->first());
+
+        $this->get("/districten/groepen/{$theirs->id}/bewerken")->assertForbidden();
+        $this->put("/districten/groepen/{$theirs->id}", $this->group(['district' => 'durme']))->assertForbidden();
+        $this->delete("/districten/groepen/{$theirs->id}")->assertForbidden();
+
+        $this->put("/districten/groepen/{$mine->id}", $this->group(['number' => $mine->number, 'district' => 'durme']))->assertSessionHasErrors('district');
+        $this->assertSame('klaas', $mine->fresh()->district);
+    }
+
+    public function test_an_admin_still_moves_groups_between_districts(): void
+    {
+        $group = $this->groupIn('klaas');
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->put("/districten/groepen/{$group->id}", $this->group(['number' => $group->number, 'district' => 'durme']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('durme', $group->fresh()->district);
+    }
+
+    public function test_an_account_linked_to_a_district_entry_manages_that_district(): void
+    {
+        $account = User::factory()->passwordUser()->create();
+        $this->link($this->role(Role::DISTRICT, 'lelie'), $account);
+        $this->actingAs($account);
+
+        $this->put('/districten/lelie', ['name' => 'Lelie', 'color' => '#123456'])->assertSessionHasNoErrors();
+        $this->post('/districten/groepen', $this->group(['district' => 'lelie']))->assertSessionHasNoErrors();
+        $this->put('/districten/klaas', ['name' => 'Weg', 'color' => '#123456'])->assertForbidden();
+    }
+
+    public function test_district_buttons_follow_access(): void
+    {
+        $this->actingAs($this->team('O3100D'))->get('/districten')
+            ->assertSee('Groep toevoegen')
+            ->assertSee(route('districten.edit', 'klaas'), false)
+            ->assertDontSee(route('districten.edit', 'durme'), false)
+            ->assertSee(route('groepen.edit', $this->groupIn('klaas')), false)
+            ->assertDontSee(route('groepen.edit', $this->groupIn('durme')), false);
+
+        $this->actingAs($this->team('O3000P'))->get('/districten')
+            ->assertDontSee('Groep toevoegen')
+            ->assertDontSee(route('districten.edit', 'klaas'), false);
+    }
+
+    public function test_the_group_form_offers_only_the_teams_district(): void
+    {
+        $this->actingAs($this->team('O3100D'))->get('/districten/groepen/nieuw')
+            ->assertOk()
+            ->assertSee('<option value="klaas"', false)
+            ->assertDontSee('<option value="durme"', false);
+
+        $this->actingAs($this->team('O3000P'))->get('/districten/groepen/nieuw')->assertForbidden();
     }
 }

@@ -53,7 +53,7 @@
     <a href="{{ $group->directionsUrl() }}" class="button button-ghost button-small" target="_blank" rel="noopener">Route plannen</a>
 </div>
 
-@can('admin')
+@can('update', $group)
     <p class="map-panel-admin">
         <a href="{{ route('groepen.edit', $group) }}" class="button button-ghost button-small">Bewerken</a>
     </p>
