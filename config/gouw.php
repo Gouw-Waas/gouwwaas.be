@@ -56,7 +56,7 @@ return [
 
     /*
     | The district outlines on the map: GeoJSON in WGS84 (longitude, latitude), one
-    | feature per district with the district's name in the "District" property
+    | feature per district with the district's key in the "key" property
     | (App\Support\DistrictBoundaries). The districts themselves (name, colour, code)
     | are in the database (App\Models\District), edited by admins on /districten. A district without a feature gets no outline;
     | it is then only reachable through the legend and list.
