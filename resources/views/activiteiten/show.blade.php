@@ -6,12 +6,22 @@
     @section('og_image', $activity->imageAbsoluteUrl())
 @endif
 
+@if ($minimal ?? false)
+    {{-- The full page is the one to index and to share in link previews. --}}
+    @push('head')
+        <meta name="robots" content="noindex">
+        <link rel="canonical" href="{{ route('activiteiten.show', $activity) }}">
+    @endpush
+@endif
+
 @section('content')
     @php($image = $activity->imageUrl())
     <section @class(['page-header', 'page-header-image' => $image])
              @if ($image) style="--header-image: url('{{ $image }}')" @endif>
         <div class="container">
-            <p><a href="{{ route('activiteiten.index') }}" class="back-link">Alle activiteiten</a></p>
+            @unless ($minimal ?? false)
+                <p><a href="{{ route('activiteiten.index') }}" class="back-link">Alle activiteiten</a></p>
+            @endunless
             <h1>{{ $activity->title }}</h1>
 
             <ul class="facts">
@@ -39,12 +49,14 @@
                 @endif
             </ul>
 
-            @can('update', $activity)
+            @if (! ($minimal ?? false) && auth()->user()?->can('update', $activity))
                 <div class="owner-actions">
                     <a href="{{ route('activiteiten.inschrijvingen', $activity) }}" class="button button-small">Inschrijvingen ({{ $activity->registrations()->confirmed()->count() }})</a>
                     <a href="{{ route('activiteiten.edit', $activity) }}" class="button button-ghost button-small">Bewerken</a>
+                    {{-- To promote the activity: the same page without the rest of the site. Copies the link and opens it. --}}
+                    <a href="{{ route('activiteiten.minimal', $activity) }}" target="_blank" rel="noopener" class="button button-ghost button-small" data-copy-link title="Kopieert de link naar deze pagina zonder de rest van de site, en opent ze">Deelbare link</a>
                 </div>
-            @endcan
+            @endif
         </div>
     </section>
 
@@ -88,7 +100,7 @@
                         @include('activiteiten._answer-fields', ['fields' => $activity->fields])
 
                         <p class="muted small"><span class="required" aria-hidden="true">*</span> verplicht</p>
-                        <p class="muted small">Wat we met je gegevens doen, lees je in onze <a href="{{ route('privacy') }}">privacyverklaring</a>.</p>
+                        <p class="muted small">Wat we met je gegevens doen, lees je in onze <a href="{{ route('privacy') }}" @if ($minimal ?? false) target="_blank" rel="noopener" @endif>privacyverklaring</a>.</p>
 
                         @unless ($activity->isFree())
                             <p class="muted small">Na het invullen betaal je {{ $activity->priceLabel() }} online. Je inschrijving is pas definitief als de betaling gelukt is.</p>

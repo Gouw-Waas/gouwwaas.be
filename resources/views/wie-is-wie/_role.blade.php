@@ -6,7 +6,7 @@
             <p class="role-card-category">{{ $role->categoryLabel() }}</p>
         @endif
         <h3>{{ $role->title }}</h3>
-        @can('admin')
+        @can('update', $role)
             <a href="{{ route('wie-is-wie.edit', $role) }}" class="button button-ghost button-small role-card-edit" aria-label="{{ $role->title }} bewerken">Bewerken</a>
         @endcan
     </header>

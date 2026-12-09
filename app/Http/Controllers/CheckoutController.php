@@ -30,10 +30,14 @@ class CheckoutController extends Controller
             $paymentError = true;
         }
 
+        $activity = $registration->activity->load(['fields', 'user']);
+
         return view('activiteiten.inschrijving', [
             'registration' => $registration,
-            'activity' => $registration->activity->load('fields'),
+            'activity' => $activity,
             'paymentError' => $paymentError,
+            // Came in through the minimal page: stay minimal, also after Mollie.
+            'minimal' => $activity->isMinimalFor(request()->session()),
         ]);
     }
 

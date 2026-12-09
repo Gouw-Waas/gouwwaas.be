@@ -6,17 +6,18 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The organisation (Gouw Waas): name, address and e-mail, on certificates, in the footer, on
+ * The organisation (Gouw Waas): name, Groepsadmin code, address and e-mail, on certificates, in the footer, on
  * the privacy page and as reply-to address. Admins edit it on /organisatie. A single row;
  * without one, the defaults from config('gouw.organisation') are used.
  *
  * @property string $name
+ * @property string $code
  * @property string|null $building
  * @property string $street
  * @property string $city
  * @property string $email
  */
-#[Fillable(['name', 'building', 'street', 'city', 'email'])]
+#[Fillable(['name', 'code', 'building', 'street', 'city', 'email'])]
 class Organisation extends Model
 {
     protected $table = 'organisation';

@@ -33,16 +33,16 @@ class AccountKindsTest extends TestCase
     public function test_function_links_are_unique_per_account(): void
     {
         $user = User::factory()->create();
-        $user->functionLinks()->create(['function_code' => 'GV']);
+        $user->functionLinks()->create(['function_name' => 'GV']);
 
         $this->expectException(QueryException::class);
-        $user->functionLinks()->create(['function_code' => 'GV']);
+        $user->functionLinks()->create(['function_name' => 'GV']);
     }
 
     public function test_deleting_an_account_deletes_its_links(): void
     {
         $user = User::factory()->create();
-        $user->functionLinks()->create(['function_code' => 'GV']);
+        $user->functionLinks()->create(['function_name' => 'GV']);
 
         $user->delete();
 

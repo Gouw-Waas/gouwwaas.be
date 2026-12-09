@@ -22,9 +22,14 @@
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
     @stack('head')
 </head>
-<body>
+@php($minimal = $minimal ?? false)
+<body @class(['is-minimal' => $minimal])>
     <a href="#content" class="skip-link">Naar de inhoud</a>
 
+    @if ($minimal)
+        {{-- An activity without the site around it (activiteiten.minimal): only who organises it. --}}
+        @include('activiteiten._organiser-bar')
+    @else
     <header class="site-header" data-site-header>
         <div class="container header-inner">
             <a href="{{ route('home') }}" class="brand">
@@ -66,6 +71,7 @@
     @include('layouts._sidenav', ['account' => true])
     {{-- Right after the header, so a phone never shows the tabs before the burger. --}}
     <script src="{{ asset('js/nav.js') }}?v={{ filemtime(public_path('js/nav.js')) }}"></script>
+    @endif
 
     {{-- Floats above the page and fades out after 3 seconds (CSS only); hovering pauses it. --}}
     @if (session('status'))
@@ -96,6 +102,14 @@
     <script src="{{ asset('js/site.js') }}?v={{ filemtime(public_path('js/site.js')) }}"></script>
 
     @php($organisation = \App\Models\Organisation::current())
+    @if ($minimal)
+    <footer class="site-footer minimal-footer">
+        <div class="container footer-bottom-inner">
+            <span>Inschrijven via <a href="{{ route('home') }}" target="_blank" rel="noopener">{{ $organisation->name }}</a></span>
+            <a href="{{ route('privacy') }}" target="_blank" rel="noopener">Privacyverklaring</a>
+        </div>
+    </footer>
+    @else
     <footer class="site-footer">
         <div class="container footer-inner">
             <div class="footer-about">
@@ -135,5 +149,6 @@
             </div>
         </div>
     </footer>
+    @endif
 </body>
 </html>

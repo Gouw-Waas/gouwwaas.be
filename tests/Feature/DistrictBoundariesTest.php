@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\District;
 use App\Support\DistrictBoundaries;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class DistrictBoundariesTest extends TestCase
@@ -33,11 +35,11 @@ class DistrictBoundariesTest extends TestCase
      * @param  array<mixed>  $coordinates
      * @return array<string, mixed>
      */
-    private function feature(string $district, string $type, array $coordinates): array
+    private function feature(string $key, string $type, array $coordinates): array
     {
         return [
             'type' => 'Feature',
-            'properties' => ['District' => $district],
+            'properties' => ['key' => $key],
             'geometry' => ['type' => $type, 'coordinates' => $coordinates],
         ];
     }
@@ -66,11 +68,11 @@ class DistrictBoundariesTest extends TestCase
         $this->assertLessThan(150_000, strlen(json_encode(DistrictBoundaries::all())));
     }
 
-    public function test_it_matches_districts_by_name_and_flips_coordinates(): void
+    public function test_it_matches_districts_by_key_and_flips_coordinates(): void
     {
         $this->useGeoJson([
-            $this->feature('Land van Aymon', 'Polygon', [[[4.0, 51.0], [4.1, 51.0], [4.1, 51.1], [4.0, 51.0]]]),
-            $this->feature('Nergens', 'Polygon', [[[4.0, 51.0], [4.1, 51.0], [4.1, 51.1], [4.0, 51.0]]]),
+            $this->feature('land-van-aymon', 'Polygon', [[[4.0, 51.0], [4.1, 51.0], [4.1, 51.1], [4.0, 51.0]]]),
+            $this->feature('nergens', 'Polygon', [[[4.0, 51.0], [4.1, 51.0], [4.1, 51.1], [4.0, 51.0]]]),
         ]);
 
         $this->assertSame(['land-van-aymon' => [[[51.0, 4.0], [51.0, 4.1], [51.1, 4.1], [51.0, 4.0]]]], DistrictBoundaries::all());
@@ -80,11 +82,11 @@ class DistrictBoundariesTest extends TestCase
     {
         $this->useGeoJson([
             // A real outline plus a degenerate "hole" of a few centimetres.
-            $this->feature('Lelie', 'Polygon', [
+            $this->feature('lelie', 'Polygon', [
                 [[4.0, 51.0], [4.1, 51.0], [4.1, 51.1], [4.0, 51.0]],
                 [[4.05, 51.05], [4.0500001, 51.0500001], [4.05, 51.0500002], [4.05, 51.05]],
             ]),
-            $this->feature('Durme', 'MultiPolygon', [
+            $this->feature('durme', 'MultiPolygon', [
                 [[[4.0, 51.0], [4.1, 51.0], [4.1, 51.1], [4.0, 51.0]]],
                 [[[3.9, 51.0], [3.95, 51.0], [3.95, 51.05], [3.9, 51.0]]],
             ]),
@@ -94,6 +96,14 @@ class DistrictBoundariesTest extends TestCase
         $this->assertCount(1, $boundaries['lelie']);
         $this->assertCount(2, $boundaries['durme']);
         $this->assertSame([[51.0, 3.9], [51.0, 3.95], [51.05, 3.95], [51.0, 3.9]], $boundaries['durme'][1][0]);
+    }
+
+    public function test_a_renamed_district_keeps_its_outline(): void
+    {
+        District::where('key', 'klaas')->update(['name' => 'Klaasland']);
+        Cache::flush();
+
+        $this->assertArrayHasKey('klaas', DistrictBoundaries::all());
     }
 
     public function test_without_a_file_there_are_no_outlines(): void

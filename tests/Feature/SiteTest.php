@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\District;
 use App\Models\ScoutGroup;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,8 +25,8 @@ class SiteTest extends TestCase
     {
         $response = $this->get('/districten')->assertOk();
 
-        foreach (config('gouw.districts') as $district) {
-            $response->assertSee('District '.$district['name']);
+        foreach (District::ordered() as $district) {
+            $response->assertSee('District '.$district->name);
         }
 
         foreach (ScoutGroup::all() as $group) {

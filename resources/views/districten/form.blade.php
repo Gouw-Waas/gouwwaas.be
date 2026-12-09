@@ -60,7 +60,7 @@
                         <label for="district">District</label>
                         <select id="district" name="district" required @error('district') aria-invalid="true" @enderror>
                             <option value="" disabled @selected(! old('district', $group->district))>Kies een district</option>
-                            @foreach (\App\Models\ScoutGroup::districts() as $key => $district)
+                            @foreach ($districtOptions as $key => $district)
                                 <option value="{{ $key }}" @selected(old('district', $group->district) === $key)>{{ $district['name'] }}</option>
                             @endforeach
                         </select>

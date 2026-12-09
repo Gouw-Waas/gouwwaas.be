@@ -39,9 +39,9 @@
     <p class="muted">Nog geen groepen.</p>
 @endif
 
-@can('admin')
+@if ($district['record'] && auth()->user()?->can('update', $district['record']))
     <p class="map-panel-admin">
-        <a href="{{ route('districten.edit', $district['key']) }}" class="button button-ghost button-small">Logo wijzigen</a>
+        <a href="{{ route('districten.edit', $district['key']) }}" class="button button-ghost button-small">District bewerken</a>
         <a href="{{ route('groepen.create', ['district' => $district['key']]) }}" class="button button-ghost button-small">Groep toevoegen</a>
     </p>
-@endcan
+@endif

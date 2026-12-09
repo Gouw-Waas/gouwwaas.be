@@ -8,6 +8,7 @@ use App\Models\ScoutGroup;
 use App\Support\DistrictBoundaries;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /**
@@ -28,6 +29,7 @@ class DistrictController extends Controller
             'groups' => $groups->get($key, collect()),
             'team' => $teams->get($key),
             'logo' => $records->get($key)?->logoUrl(),
+            'record' => $records->get($key),
         ]);
 
         // What the map script needs; the sidebar panels themselves are rendered in the view.
@@ -60,27 +62,43 @@ class DistrictController extends Controller
     }
 
     /**
-     * Admins: the district's logo.
+     * The district's name, colour on the map and logo (its Groepsadmin code is fixed).
      */
     public function edit(string $district): View
     {
-        return view('districten.district-form', ['district' => District::forKey($district)]);
+        $district = District::forKey($district);
+        Gate::authorize('update', $district);
+
+        return view('districten.district-form', ['district' => $district]);
     }
 
     public function update(Request $request, string $district): RedirectResponse
     {
         $district = District::forKey($district);
+        Gate::authorize('update', $district);
 
-        $request->validate([
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            // Teams find their district by this code: it only changes through a migration.
+            'code' => ['prohibited'],
             // No SVG: an uploaded SVG can contain scripts.
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_logo' => ['nullable', 'boolean'],
         ], [
+            'name.required' => 'Vul de naam van het district in.',
+            'color.required' => 'Kies een kleur.',
+            'color.regex' => 'Kies een kleur.',
+            'code.prohibited' => 'Het groepsnummer van een district kan niet gewijzigd worden.',
             'logo.image' => 'Kies een afbeelding (jpg, png of webp).',
             'logo.mimes' => 'Kies een afbeelding (jpg, png of webp).',
             'logo.max' => 'Het logo mag maximaal 2 MB groot zijn.',
         ]);
 
+        $district->fill([
+            'name' => $validated['name'],
+            'color' => strtolower($validated['color']),
+        ]);
         $district->updateLogo($request->file('logo'), $request->boolean('remove_logo'));
         $district->save();
 

@@ -14,6 +14,7 @@ return [
     */
     'organisation' => [
         'name' => 'Gouw Waas',
+        'code' => 'O3000P',
         'building' => 'Gouwhuis Karree',
         'street' => 'Apostelstraat 5',
         'city' => '9100 Sint-Niklaas',
@@ -55,25 +56,10 @@ return [
     'archive_after_months' => 24,
 
     /*
-    | The four districts. Each gets a fixed "District <name>" function (its
-    | districtsploeg) on /wie-is-wie and a colour on the map on /districten.
-    |
-    | The scouting groups themselves are in the database (scout_groups table),
-    | managed by admins on /districten.
-    |
-    | The district outlines come from the file under 'boundaries' below.
-    */
-    'districts' => [
-        'klaas' => ['name' => 'Klaas', 'color' => '#e0761a'],
-        'lelie' => ['name' => 'Lelie', 'color' => '#5c6a12'],
-        'durme' => ['name' => 'Durme', 'color' => '#1f7a8c'],
-        'land-van-aymon' => ['name' => 'Land van Aymon', 'color' => '#b23a48'],
-    ],
-
-    /*
     | The district outlines on the map: GeoJSON in WGS84 (longitude, latitude), one
-    | feature per district with the district's name in the "District" property
-    | (App\Support\DistrictBoundaries). A district without a feature gets no outline;
+    | feature per district with the district's key in the "key" property
+    | (App\Support\DistrictBoundaries). The districts themselves (name, colour, code)
+    | are in the database (App\Models\District), edited by admins on /districten. A district without a feature gets no outline;
     | it is then only reachable through the legend and list.
     */
     'boundaries' => resource_path('geo/district-borders.geojson'),
