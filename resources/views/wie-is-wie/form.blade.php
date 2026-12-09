@@ -146,7 +146,7 @@
             </div>
         </form>
 
-        @if ($role->exists && $role->isAdjunct())
+        @if ($role->exists && $role->isAdjunct() && auth()->user()->can('admin'))
             <form method="POST" action="{{ route('wie-is-wie.destroy', $role) }}" class="danger-zone"
                   data-confirm="&quot;{{ $role->title }}&quot; verwijderen?" data-confirm-text="De functie en alle gekoppelde personen (met hun foto's) verdwijnen definitief.">
                 @csrf

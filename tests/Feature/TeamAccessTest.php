@@ -101,7 +101,7 @@ class TeamAccessTest extends TestCase
         $role = $this->link($this->role(Role::ADJUNCT, title: 'Technieken'), $team);
         $this->actingAs($team);
 
-        $this->get("/wie-is-wie/{$role->id}/bewerken")->assertOk();
+        $this->get("/wie-is-wie/{$role->id}/bewerken")->assertOk()->assertDontSee('Adjunct verwijderen');
         $this->put("/wie-is-wie/{$role->id}", $this->roleUpdate(['title' => 'Technieken & pionieren']))
             ->assertRedirect(route('wie-is-wie').'#functie-'.$role->id);
 
