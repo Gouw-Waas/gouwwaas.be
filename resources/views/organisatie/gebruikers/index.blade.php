@@ -7,7 +7,7 @@
     <section class="page-header">
         <div class="container page-header-row">
             <h1>Organisatie</h1>
-            <a href="{{ route('gebruikers.create') }}" class="button">Gebruiker of team toevoegen</a>
+            <a href="{{ route('gebruikers.create') }}" class="button add-in-header">Gebruiker of team toevoegen</a>
         </div>
         @include('organisatie._tabs')
     </section>
@@ -63,5 +63,10 @@
                 </li>
             @endforeach
         </ul>
+
+        {{-- On small screens the add button sits below the list instead of in the header. --}}
+        <div class="section-actions add-below-list">
+            <a href="{{ route('gebruikers.create') }}" class="button">Gebruiker of team toevoegen</a>
+        </div>
     </section>
 @endsection

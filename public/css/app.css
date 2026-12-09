@@ -462,6 +462,13 @@ html:has(.sidenav[open]) { overflow: hidden; }
 
 .page-header-row h1 { margin: 0; }
 
+/* An add button that sits in the page header on wide screens and below the list on small ones. */
+.add-below-list { display: none; margin-top: 16px; }
+@media (max-width: 640px) {
+    .add-in-header { display: none; }
+    .add-below-list { display: flex; }
+}
+
 .back-link { font-weight: 700; text-decoration: none; }
 .back-link::before { content: "← "; }
 .back-link:hover { text-decoration: underline; }
