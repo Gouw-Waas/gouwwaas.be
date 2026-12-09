@@ -82,9 +82,9 @@
                                 <option value="{{ $code }}">{{ $label }}</option>
                             @endforeach
                         </datalist>
-                        <p class="muted small" id="group_number-hint">De groep of het district in de Groepsadmin waar dit team bij hoort, bv. O3000P voor de gouw. Kies uit de lijst of typ een code.</p>
+                        <p class="muted small" id="group_number-hint">De groep of het district in de Groepsadmin waar dit team bij hoort, bv. O3000P voor de gouw. Kies uit de lijst of typ een groepsnummer.</p>
                         {{-- Shown by public/js/group-code-check.js; saving stays possible (groups outside the gouw). --}}
-                        <p class="flash flash-warning small" id="group_number-warning" data-group-code-warning aria-live="polite" hidden>Deze code hoort niet bij de gouw, een district of een groep op de website. Klopt hij?</p>
+                        <p class="flash flash-warning small" id="group_number-warning" data-group-code-warning aria-live="polite" hidden>Dit groepsnummer hoort niet bij de gouw, een district of een groep op de website. Klopt het?</p>
                         @error('group_number')
                             <p class="error" id="group_number-error">{{ $message }}</p>
                         @enderror

@@ -40,9 +40,9 @@ class OrganisationController extends Controller
             'logo' => ['nullable', 'image', 'mimes:png', 'max:2048'],
             'remove_logo' => ['boolean'],
         ], [
-            'code.required' => 'Vul de code van de organisatie in de Groepsadmin in.',
-            'code.regex' => 'Een code bestaat uit 6 letters en cijfers, bv. O3000P.',
-            'code.not_in' => 'Deze code is al in gebruik door een district.',
+            'code.required' => 'Vul het groepsnummer van de organisatie in.',
+            'code.regex' => 'Een groepsnummer bestaat uit 6 letters en cijfers, bv. O3000P.',
+            'code.not_in' => 'Dit groepsnummer is al in gebruik door een district.',
             'logo.image' => $logoMessage, 'logo.mimes' => $logoMessage, 'logo.max' => $logoMessage,
         ]);
 

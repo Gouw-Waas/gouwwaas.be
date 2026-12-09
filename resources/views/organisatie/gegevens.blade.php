@@ -23,7 +23,7 @@
 
             @foreach ([
                 'name' => ['Naam', 'text', 100, 'organization', 'bv. Gouw Waas'],
-                'code' => ['Code in de Groepsadmin', 'text', 6, 'off', 'bv. O3000P'],
+                'code' => ['Groepsnummer', 'text', 6, 'off', 'bv. O3000P'],
                 'building' => ['Gebouw (optioneel)', 'text', 255, 'off', 'bv. Gouwhuis Karree'],
                 'street' => ['Straat en nummer', 'text', 255, 'street-address', null],
                 'city' => ['Postcode en gemeente', 'text', 255, 'off', 'bv. 9100 Sint-Niklaas'],

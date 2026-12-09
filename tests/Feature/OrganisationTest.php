@@ -56,7 +56,8 @@ class OrganisationTest extends TestCase
 
         $this->actingAs(User::factory()->admin()->create())->get('/organisatie')
             ->assertOk()
-            ->assertSee('value="O3000P"', false);
+            ->assertSee('value="O3000P"', false)
+            ->assertSee('<label for="code">Groepsnummer</label>', false);
     }
 
     public function test_admin_saves_the_code_upper_case(): void
