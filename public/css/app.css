@@ -1835,6 +1835,7 @@ select:focus {
 }
 
 .flash-warning { margin: 0 0 16px; border-left-color: var(--orange); background: #fff3e6; }
+.field .flash-warning { margin: 8px 0 0; }
 
 .checkbox {
     display: flex;

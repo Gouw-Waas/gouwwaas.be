@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\GroupCodes;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,7 +44,7 @@ class UserController extends Controller
     {
         Gate::authorize('create', User::class);
 
-        return view('organisatie.gebruikers.form', ['user' => new User(['kind' => User::KIND_USER])]);
+        return view('organisatie.gebruikers.form', ['user' => new User(['kind' => User::KIND_USER]), 'groupCodes' => GroupCodes::all()]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -82,7 +83,7 @@ class UserController extends Controller
     {
         Gate::authorize('update', $gebruiker);
 
-        return view('organisatie.gebruikers.form', ['user' => $gebruiker->load('functionLinks')]);
+        return view('organisatie.gebruikers.form', ['user' => $gebruiker->load('functionLinks'), 'groupCodes' => GroupCodes::all()]);
     }
 
     public function update(Request $request, User $gebruiker): RedirectResponse

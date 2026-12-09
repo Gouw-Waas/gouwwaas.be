@@ -34,6 +34,19 @@ class AdminUsersTest extends TestCase
         ];
     }
 
+    public function test_the_team_form_suggests_known_codes(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->get('/organisatie/gebruikers/create')
+            ->assertOk()
+            ->assertSee('list="group-codes"', false)
+            ->assertSee('<datalist id="group-codes">', false)
+            ->assertSee('<option value="O3100D">District Klaas</option>', false)
+            ->assertSee('<option value="O3000P">Gouw Waas</option>', false)
+            ->assertSee('Deze code hoort niet bij de gouw, een district of een groep op de website. Klopt hij?')
+            ->assertSee('js/group-code-check.js', false);
+    }
+
     private function teamAccount(string $group = 'O3000P', string ...$codes): User
     {
         $user = User::factory()->create(['group_number' => $group]);
