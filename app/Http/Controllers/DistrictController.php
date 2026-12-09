@@ -3,13 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\District;
-use App\Models\Organisation;
 use App\Models\Role;
 use App\Models\ScoutGroup;
 use App\Support\DistrictBoundaries;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -62,7 +60,7 @@ class DistrictController extends Controller
     }
 
     /**
-     * Admins: the district's name, colour on the map, Groepsadmin code and logo.
+     * The district's name, colour on the map and logo (its Groepsadmin code is fixed).
      */
     public function edit(string $district): View
     {
@@ -73,12 +71,11 @@ class DistrictController extends Controller
     {
         $district = District::forKey($district);
 
-        $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
-            // One code per group: not another district's, not the organisation's.
-            'code' => ['required', 'string', 'regex:/^[A-Z0-9]{6}$/', Rule::unique('districts', 'code')->ignore($district->id), Rule::notIn([Organisation::current()->code])],
+            // Teams find their district by this code: it only changes through a migration.
+            'code' => ['prohibited'],
             // No SVG: an uploaded SVG can contain scripts.
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_logo' => ['nullable', 'boolean'],
@@ -86,10 +83,7 @@ class DistrictController extends Controller
             'name.required' => 'Vul de naam van het district in.',
             'color.required' => 'Kies een kleur.',
             'color.regex' => 'Kies een kleur.',
-            'code.required' => 'Vul het groepsnummer van het district in.',
-            'code.regex' => 'Een groepsnummer bestaat uit 6 letters en cijfers, bv. O3100D.',
-            'code.unique' => 'Dit groepsnummer is al in gebruik.',
-            'code.not_in' => 'Dit groepsnummer is al in gebruik door de organisatie.',
+            'code.prohibited' => 'Het groepsnummer van een district kan niet gewijzigd worden.',
             'logo.image' => 'Kies een afbeelding (jpg, png of webp).',
             'logo.mimes' => 'Kies een afbeelding (jpg, png of webp).',
             'logo.max' => 'Het logo mag maximaal 2 MB groot zijn.',
@@ -98,7 +92,6 @@ class DistrictController extends Controller
         $district->fill([
             'name' => $validated['name'],
             'color' => strtolower($validated['color']),
-            'code' => $validated['code'],
         ]);
         $district->updateLogo($request->file('logo'), $request->boolean('remove_logo'));
         $district->save();

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\District;
+use App\Models\Organisation;
 use App\Models\ScoutGroup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,7 +73,8 @@ class ScoutGroupController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'number' => ['required', 'regex:/^[A-Z]\d{4}[A-Z]$/', Rule::unique('scout_groups', 'number')->ignore($group)],
+            // Not a district's or the organisation's code: a team's group number must point at one group.
+            'number' => ['required', 'regex:/^[A-Z]\d{4}[A-Z]$/', Rule::unique('scout_groups', 'number')->ignore($group), Rule::notIn([...District::pluck('code')->map(fn ($code) => strtoupper($code))->all(), strtoupper(Organisation::current()->code)])],
             'type' => ['required', Rule::in(array_keys(ScoutGroup::TYPES))],
             'akabe' => ['nullable', Rule::in(array_keys(ScoutGroup::AKABE))],
             'akabe_note' => ['nullable', 'string', 'max:255'],
@@ -90,6 +93,7 @@ class ScoutGroupController extends Controller
             'logo.mimes' => 'Kies een afbeelding (jpg, png of webp).',
             'logo.max' => 'Het logo mag maximaal 2 MB groot zijn.',
             'number.regex' => 'Een groepsnummer ziet eruit als O3101G.',
+            'number.not_in' => 'Dit groepsnummer is van een district of de organisatie.',
             'postal_code.regex' => 'Een postcode heeft 4 cijfers.',
             'latitude.between' => 'Deze locatie ligt niet in België.',
             'longitude.between' => 'Deze locatie ligt niet in België.',

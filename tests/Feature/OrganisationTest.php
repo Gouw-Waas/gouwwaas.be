@@ -24,7 +24,6 @@ class OrganisationTest extends TestCase
     {
         return [
             'name' => 'Gouw Test',
-            'code' => 'O3000P',
             'building' => 'Testhuis',
             'street' => 'Teststraat 1',
             'city' => '9000 Gent',
@@ -50,32 +49,32 @@ class OrganisationTest extends TestCase
             ->assertSeeInOrder(['Gegevens', 'Gebruikers', 'Attest']);
     }
 
-    public function test_the_code_defaults_to_the_gouw_code(): void
+    public function test_the_code_defaults_to_the_gouw_code_and_is_shown_read_only(): void
     {
         $this->assertSame('O3000P', Organisation::current()->code);
 
         $this->actingAs(User::factory()->admin()->create())->get('/organisatie')
             ->assertOk()
-            ->assertSee('value="O3000P"', false)
-            ->assertSee('<label for="code">Groepsnummer</label>', false);
+            ->assertSee('O3000P')
+            ->assertDontSee('name="code"', false);
     }
 
-    public function test_admin_saves_the_code_upper_case(): void
+    public function test_the_code_cannot_be_changed(): void
     {
         $this->actingAs(User::factory()->admin()->create())
-            ->put('/organisatie', $this->details(['code' => 'o3000x']))
-            ->assertSessionHasNoErrors();
+            ->put('/organisatie', $this->details(['code' => 'O3000X']))
+            ->assertSessionHasErrors('code');
 
-        $this->assertSame('O3000X', Organisation::query()->value('code'));
+        $this->assertSame('O3000P', Organisation::current()->code);
     }
 
-    public function test_the_code_is_required_valid_and_not_a_district_code(): void
+    public function test_saving_without_a_row_keeps_the_default_code(): void
     {
-        $this->actingAs(User::factory()->admin()->create());
+        $this->actingAs(User::factory()->admin()->create())
+            ->put('/organisatie', $this->details())
+            ->assertSessionHasNoErrors();
 
-        foreach (['', 'abc', 'O3100D', 'o3100d'] as $code) {
-            $this->put('/organisatie', $this->details(['code' => $code]))->assertSessionHasErrors('code');
-        }
+        $this->assertSame('O3000P', Organisation::query()->value('code'));
     }
 
     public function test_admin_saves_details_and_they_are_used_everywhere(): void

@@ -41,12 +41,9 @@
                 </div>
 
                 <div class="field">
-                    <label for="code">Groepsnummer</label>
-                    <input id="code" type="text" name="code" value="{{ old('code', $district->code) }}" required maxlength="6" autocomplete="off" spellcheck="false" class="input-code" aria-describedby="code-hint @error('code') code-error @enderror" @error('code') aria-invalid="true" @enderror>
-                    <p class="muted small" id="code-hint">Het groepsnummer van het district in de Groepsadmin, bv. O3100D.</p>
-                    @error('code')
-                        <p class="error" id="code-error">{{ $message }}</p>
-                    @enderror
+                    <span class="label">Groepsnummer</span>
+                    <p><span class="input-code">{{ $district->code }}</span></p>
+                    <p class="muted small">Het groepsnummer van het district in de Groepsadmin. Het kan niet gewijzigd worden: teams vinden hun district via dit nummer.</p>
                 </div>
             </div>
 
