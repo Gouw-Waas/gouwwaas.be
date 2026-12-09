@@ -14,6 +14,7 @@ return [
     */
     'organisation' => [
         'name' => 'Gouw Waas',
+        'code' => 'O3000P',
         'building' => 'Gouwhuis Karree',
         'street' => 'Apostelstraat 5',
         'city' => '9100 Sint-Niklaas',
