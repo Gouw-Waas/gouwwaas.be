@@ -121,6 +121,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/profiel', [ProfileController::class, 'show'])->name('profiel');
     Route::put('/profiel/wachtwoord', [ProfileController::class, 'updatePassword'])->name('profiel.wachtwoord');
 
+    // Also for the account linked to a function and for a district's team (RolePolicy).
+    Route::get('/wie-is-wie/{role}/bewerken', [RoleController::class, 'edit'])->name('wie-is-wie.edit');
+    Route::put('/wie-is-wie/{role}', [RoleController::class, 'update'])->name('wie-is-wie.update');
+
     Route::middleware('can:admin')->group(function () {
         // Organisatie (one button in the header): the organisation's details, the users and
         // the participation certificate (stamp, signers, preview), as tabs.
@@ -162,11 +166,10 @@ Route::middleware('auth')->group(function () {
         Route::put('/blokken/{block}', [PageBlockController::class, 'update'])->name('blokken.update');
         Route::delete('/blokken/{block}', [PageBlockController::class, 'destroy'])->name('blokken.destroy');
 
-        // Wie is wie: only adjuncten can be added or removed (checked in the controller).
+        // Wie is wie: only adjuncten can be added or removed (checked in the controller); editing
+        // is also open to linked accounts and district teams (RolePolicy).
         Route::get('/wie-is-wie/adjuncten/nieuw', [RoleController::class, 'create'])->name('wie-is-wie.create');
         Route::post('/wie-is-wie', [RoleController::class, 'store'])->name('wie-is-wie.store');
-        Route::get('/wie-is-wie/{role}/bewerken', [RoleController::class, 'edit'])->name('wie-is-wie.edit');
-        Route::put('/wie-is-wie/{role}', [RoleController::class, 'update'])->name('wie-is-wie.update');
         Route::delete('/wie-is-wie/{role}', [RoleController::class, 'destroy'])->name('wie-is-wie.destroy');
     });
 });
