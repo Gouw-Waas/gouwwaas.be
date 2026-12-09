@@ -276,7 +276,7 @@ class AdminUsersTest extends TestCase
         $this->actingAs(User::factory()->admin()->create(['group_number' => 'O3000P']))
             ->get('/organisatie/gebruikers')
             ->assertOk()
-            ->assertSee('Team voor District Klaas (O3100D): GRL')
+            ->assertSee('Team voor District Klaas (O3100D)</span>', false)
             ->assertDontSee('aria-label="Onbekend groepsnummer"', false);
     }
 
@@ -287,7 +287,7 @@ class AdminUsersTest extends TestCase
         $this->actingAs(User::factory()->admin()->create(['group_number' => 'O3000P']))
             ->get('/organisatie/gebruikers')
             ->assertOk()
-            ->assertSee('Team voor O9999X: GRL')
+            ->assertSee('Team voor O9999X</span>', false)
             ->assertSee('aria-label="Onbekend groepsnummer"', false);
     }
 
@@ -302,7 +302,7 @@ class AdminUsersTest extends TestCase
             ->assertSee('aria-label="Onbekend groepsnummer"', false);
     }
 
-    public function test_index_lists_teams_with_their_group_and_function_names(): void
+    public function test_index_lists_teams_with_their_group_only(): void
     {
         $actor = User::factory()->admin()->create(['name' => 'Actor Admin']);
         $plain = User::factory()->create(['name' => 'Gewone Leiding', 'group_number' => 'O3100D']);
@@ -312,7 +312,8 @@ class AdminUsersTest extends TestCase
         $local = User::factory()->local()->create(['name' => 'Noodbeheerder']);
 
         $response = $this->actingAs($actor)->get('/organisatie/gebruikers')->assertOk();
-        $response->assertSee('Gewone Leiding')->assertSee('<span class="chip chip-static">Team voor District Klaas (O3100D): adjunct districtscommissaris, Districtscommissaris</span>', false)
+        $response->assertSee('Gewone Leiding')->assertSee('<span class="chip chip-static">Team voor District Klaas (O3100D)</span>', false)
+            ->assertDontSee('Districtscommissaris')
             ->assertSee('Andere Beheerder')->assertSee('Beheerder')
             ->assertDontSee('Noodbeheerder')
             ->assertSee("/organisatie/gebruikers/{$plain->id}/edit", false)
@@ -440,7 +441,7 @@ class AdminUsersTest extends TestCase
 
         $this->actingAs($admin)->get('/organisatie/gebruikers')->assertOk()
             ->assertSee('Externe Trainer')
-            ->assertSee('<span class="chip chip-static">Team voor Gouw Waas (O3000P): –</span>', false)
+            ->assertSee('<span class="chip chip-static">Team voor Gouw Waas (O3000P)</span>', false)
             ->assertDontSee('Gebruiker, logt in')->assertDontSee('Team via de Groepsadmin')
             ->assertDontSee('Noodbeheerder');
     }

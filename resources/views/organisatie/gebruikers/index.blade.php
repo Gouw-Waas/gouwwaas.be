@@ -27,9 +27,9 @@
                                 <span class="badge">Beheerder</span>
                             @endif
                             @if ($user->isTeam())
-                                {{-- One chip for the whole team: its group (by name when the website knows the code) and the function names within it. --}}
+                                {{-- One chip for the whole team: its group (by name when the website knows the code). The functions are on the edit form; they would make the chip too long. --}}
                                 @php($groupLabel = $groupCodes[strtoupper((string) $user->group_number)] ?? null)
-                                <span class="chip chip-static">Team voor {{ $groupLabel ? $groupLabel.' ('.$user->group_number.')' : ($user->group_number ?: '–') }}: {{ $user->functionLinks->pluck('function_name')->sort(SORT_NATURAL | SORT_FLAG_CASE)->implode(', ') ?: '–' }}</span>
+                                <span class="chip chip-static">Team voor {{ $groupLabel ? $groupLabel.' ('.$user->group_number.')' : ($user->group_number ?: '–') }}</span>
                                 @unless ($groupLabel)
                                     <span class="code-warning" title="Onbekend groepsnummer" aria-label="Onbekend groepsnummer" role="img">!</span>
                                 @endunless

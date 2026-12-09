@@ -34,7 +34,7 @@ class UserController extends Controller
 
         return view('organisatie.gebruikers.index', [
             // Fallback admins are managed on the server only, so they are not listed here.
-            'users' => User::with('functionLinks')
+            'users' => User::query()
                 ->whereIn('kind', [User::KIND_USER, User::KIND_TEAM])
                 ->orderBy('name')
                 ->get(),
