@@ -547,7 +547,6 @@ html:has(.sidenav[open]) { overflow: hidden; }
     grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
     align-items: start;
     gap: 20px;
-    max-width: 1080px;
 }
 
 .details { margin: 0 0 16px; display: grid; gap: 12px; }
@@ -1401,7 +1400,7 @@ a.group-row:hover .group-name { color: var(--olive); }
     top: 110px;
 }
 
-.activity-form { display: grid; gap: 20px; max-width: 1080px; }
+.activity-form { display: grid; gap: 20px; }
 
 .calendar-links { margin: 4px 0 16px; }
 .checkout-status .calendar-links-title { margin: 0 0 8px; font-weight: 700; }
@@ -1716,7 +1715,7 @@ a.group-row:hover .group-name { color: var(--olive); }
 
 .form-card h1 { font-size: 2rem; }
 .form-card-left { margin-left: 0; }
-.form-wide { max-width: 1080px; }
+.form-wide { max-width: none; }
 
 .hint { margin: 6px 0 0; color: var(--muted); font-size: .875rem; }
 .form-note { margin: 16px 0 0; }
@@ -1724,15 +1723,17 @@ a.group-row:hover .group-name { color: var(--olive); }
 .field { margin-bottom: 16px; }
 
 /* (i) next to a label: shows the explanation under the field (public/js/site.js). */
-label.has-info,
-.label.has-info { display: inline-block; }
+/* Inline, so the (i) follows the last word, also when the label wraps. */
+.label-row { margin-bottom: 6px; }
+.label-row > label,
+.label-row > .label { display: inline; margin: 0; }
 
 .info-toggle {
     display: inline-grid;
     place-items: center;
     width: 20px;
     height: 20px;
-    margin: 0 0 6px 6px;
+    margin: -3px 0 0 4px;
     padding: 0;
     border: 1.5px solid var(--muted);
     border-radius: 999px;

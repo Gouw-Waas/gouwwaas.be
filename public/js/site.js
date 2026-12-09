@@ -35,8 +35,11 @@ document.querySelectorAll('[data-info]').forEach((hint, index) => {
     button.setAttribute('aria-label', 'Meer uitleg');
     button.title = 'Meer uitleg';
     button.textContent = 'i';
-    label.classList.add('has-info');
-    label.after(button);
+    // Label and (i) in one row: the button stays next to the text, also when the label wraps.
+    const row = document.createElement('div');
+    row.className = 'label-row';
+    label.before(row);
+    row.append(label, button);
     hint.hidden = true;
 });
 

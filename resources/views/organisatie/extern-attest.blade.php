@@ -47,7 +47,7 @@
                     'starts_on' => ['Startdatum', 'date', null, true, null],
                     'ends_on' => ['Einddatum (optioneel)', 'date', null, false, null],
                     'training_hours' => ['Vormingsuren', 'text', 4, true, 'bv. 7,5'],
-                    'price' => ['Deelnameprijs in euro (0 voor gratis)', 'text', 7, true, 'bv. 25 of 12,50'],
+                    'price' => ['Deelnameprijs in euro', 'text', 7, true, 'bv. 12,50 (0 = gratis)'],
                 ] as $field => [$label, $type, $max, $required, $placeholder])
                     <div class="field">
                         <label for="{{ $field }}">{{ $label }}</label>
