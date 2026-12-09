@@ -40,8 +40,7 @@
                         <button type="submit" class="button button-ghost button-small">Uitloggen</button>
                     </form>
                 @else
-                    <a href="{{ route('login.scouts') }}" class="button button-small">Inloggen</a>
-                    <a href="{{ route('login') }}" class="sidenav-link">Andere manieren om in te loggen</a>
+                    <a href="{{ route('login') }}" class="button button-small">Inloggen</a>
                 @endauth
             </div>
         @endif
