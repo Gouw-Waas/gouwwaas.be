@@ -65,6 +65,48 @@ class User extends Authenticatable
         return in_array($this->kind, self::PASSWORD_KINDS, true);
     }
 
+    /**
+     * Whether this account is the one linked to the function (a team or password account).
+     */
+    public function isLinkedTo(Role $role): bool
+    {
+        return $role->user_id === $this->id && in_array($this->kind, Role::LINKABLE_KINDS, true);
+    }
+
+    /**
+     * The keys of the districts this account looks after: the district whose code is the
+     * team's group number, and every district whose function is linked to this account.
+     *
+     * @return list<string>
+     */
+    public function districtKeys(): array
+    {
+        $keys = [];
+
+        if ($this->isTeam() && filled($this->group_number)) {
+            $keys = District::query()
+                ->whereRaw('upper(code) = ?', [strtoupper((string) $this->group_number)])
+                ->pluck('key')
+                ->all();
+        }
+
+        if (in_array($this->kind, Role::LINKABLE_KINDS, true)) {
+            $keys = [...$keys, ...Role::query()
+                ->where('category', Role::DISTRICT)
+                ->where('user_id', $this->id)
+                ->pluck('key')
+                ->all()];
+        }
+
+        return array_values(array_unique($keys));
+    }
+
+    /** Admins look after every district. */
+    public function managesDistrict(string $key): bool
+    {
+        return $this->is_admin || in_array($key, $this->districtKeys(), true);
+    }
+
     /** @return HasMany<AccountFunction, $this> */
     public function functionLinks(): HasMany
     {

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\UploadedFile;
 
@@ -27,9 +28,22 @@ class Role extends Model
 
     public const DISTRICT = 'district';
 
+    /** The account kinds that can be linked to a function (fallback admins can edit everything already). */
+    public const LINKABLE_KINDS = [User::KIND_TEAM, User::KIND_USER];
+
     protected function casts(): array
     {
-        return ['position' => 'integer'];
+        return ['position' => 'integer', 'user_id' => 'integer'];
+    }
+
+    /**
+     * The account that may edit this function. Set by admins only (not fillable).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     protected static function booted(): void
