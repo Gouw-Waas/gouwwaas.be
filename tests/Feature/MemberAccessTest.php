@@ -29,7 +29,7 @@ class MemberAccessTest extends TestCase
     private function link(User $user, string $group, string $function): void
     {
         $user->forceFill(['group_number' => $group])->save();
-        $user->functionLinks()->create(['function_code' => $function]);
+        $user->functionLinks()->create(['function_name' => $function]);
     }
 
     public function test_it_returns_only_active_functions(): void
@@ -39,8 +39,8 @@ class MemberAccessTest extends TestCase
         $functions = (new GroepsadminMemberDirectory('https://ga.test/rest-ga'))->functionsFor('token');
 
         $this->assertEquals([
-            new MemberFunction('O3000P', 'GRL'),
-            new MemberFunction('O3001G', 'DC'),
+            new MemberFunction('O3000P', 'Groepsleiding'),
+            new MemberFunction('O3001G', 'Districtscommissaris'),
         ], $functions);
         Http::assertSent(fn (Request $request) => $request->url() === 'https://ga.test/rest-ga/lid/profiel'
             && $request->hasHeader('Authorization', 'Bearer token'));
@@ -75,7 +75,7 @@ class MemberAccessTest extends TestCase
 
     public function test_only_functions_that_have_begun_and_not_ended_are_active(): void
     {
-        $entry = fn (string $function, array $dates) => ['groep' => 'O3000P', 'functie' => 'uuid-'.$function, 'code' => $function] + $dates;
+        $entry = fn (string $function, array $dates) => ['groep' => 'O3000P', 'functie' => 'uuid-'.$function, 'omschrijving' => $function] + $dates;
         Http::fake(['*' => Http::response(['functies' => [
             $entry('OPEN', ['begin' => now()->subYear()->toIso8601String()]),
             $entry('ENDS_LATER', ['begin' => now()->subYear()->toIso8601String(), 'einde' => now()->addHour()->toIso8601String()]),
@@ -94,19 +94,20 @@ class MemberAccessTest extends TestCase
         ], $functions);
     }
 
-    public function test_a_function_without_a_usable_code_is_skipped(): void
+    public function test_a_function_without_a_usable_name_is_skipped(): void
     {
         $begin = now()->subYear()->toIso8601String();
         Http::fake(['*' => Http::response(['functies' => [
-            ['groep' => 'O3000P', 'functie' => 'uuid-1', 'begin' => $begin],
-            ['groep' => 'O3000P', 'functie' => 'uuid-2', 'code' => '', 'begin' => $begin],
-            ['groep' => 'O3000P', 'functie' => 'uuid-3', 'code' => 5, 'begin' => $begin],
-            ['groep' => 'O3000P', 'functie' => 'uuid-4', 'code' => 'GRL', 'begin' => $begin],
+            ['groep' => 'O3000P', 'functie' => 'uuid-1', 'code' => 'GRL', 'begin' => $begin],
+            ['groep' => 'O3000P', 'functie' => 'uuid-2', 'omschrijving' => '', 'begin' => $begin],
+            ['groep' => 'O3000P', 'functie' => 'uuid-3', 'omschrijving' => '  ', 'begin' => $begin],
+            ['groep' => 'O3000P', 'functie' => 'uuid-4', 'omschrijving' => 5, 'begin' => $begin],
+            ['groep' => 'O3000P', 'functie' => 'uuid-5', 'code' => 'GRL', 'omschrijving' => 'Groepsleiding', 'begin' => $begin],
         ]])]);
 
         $functions = (new GroepsadminMemberDirectory('https://ga.test/rest-ga'))->functionsFor('token');
 
-        $this->assertEquals([new MemberFunction('O3000P', 'GRL')], $functions);
+        $this->assertEquals([new MemberFunction('O3000P', 'Groepsleiding')], $functions);
     }
 
     public function test_it_matches_team_accounts_by_group_and_function(): void
@@ -128,7 +129,7 @@ class MemberAccessTest extends TestCase
     {
         $a = User::factory()->create(['name' => 'B']);
         $this->link($a, 'O3000P', 'GRL');
-        $a->functionLinks()->create(['function_code' => 'DC']);
+        $a->functionLinks()->create(['function_name' => 'DC']);
         $other = User::factory()->create(['name' => 'A']);
         $this->link($other, 'O3000P', 'GRL');
 
@@ -152,13 +153,21 @@ class MemberAccessTest extends TestCase
         ]));
     }
 
-    public function test_codes_from_the_member_api_match_regardless_of_case(): void
+    public function test_names_from_the_member_api_match_regardless_of_case_and_spacing(): void
     {
         $team = User::factory()->create(['name' => 'Team']);
-        $this->link($team, 'O3000P', 'GRL');
+        $this->link($team, 'O3000P', 'Vrijwillig groepsadministrator');
 
-        $accounts = (new MemberAccess)->accountsFor([new MemberFunction('o3000p', 'grl')]);
+        $accounts = (new MemberAccess)->accountsFor([new MemberFunction('o3000p', ' vrijwillig  GROEPSADMINISTRATOR ')]);
 
         $this->assertSame([$team->id], $accounts->pluck('id')->all());
+    }
+
+    public function test_a_function_code_no_longer_matches(): void
+    {
+        $team = User::factory()->create(['name' => 'Team']);
+        $this->link($team, 'O3000P', 'Groepsleiding');
+
+        $this->assertCount(0, (new MemberAccess)->accountsFor([new MemberFunction('O3000P', 'GRL')]));
     }
 }

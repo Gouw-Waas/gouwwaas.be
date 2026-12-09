@@ -1732,7 +1732,7 @@ select:focus {
 /* Short codes (group number, function codes) are shown and typed in capitals. */
 .input-code { text-transform: uppercase; }
 
-/* Chip input (public/js/chip-input.js): the codes as chips, followed by a text box,
+/* Chip input (public/js/chip-input.js): the names as chips, followed by a text box,
    all in one box that looks like a text field. */
 .chip-input {
     display: flex;
@@ -1796,8 +1796,42 @@ select:focus {
     padding: 4px 6px;
     border: 0;
     box-shadow: none;
-    text-transform: uppercase;
 }
+
+/* Suggestions below a text field (public/js/group-code-check.js): name on the left, code on
+   the right, at most 10, scrolling if the screen is short. */
+.suggest { position: relative; }
+
+.suggest-list {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: min(22rem, 50vh);
+    overflow-y: auto;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.suggest-option {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.suggest-option:hover,
+.suggest-option[aria-selected="true"] { background: var(--lime-light); }
+
+.suggest-code { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .chip-input input.chip-typing:focus { box-shadow: none; }
 

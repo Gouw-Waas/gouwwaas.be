@@ -2,13 +2,14 @@
 
 namespace App\Auth;
 
+use App\Models\AccountFunction;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Translates a member's functions into the team accounts they may log into: a team account
- * belongs to one group and matches anyone holding one of its function codes in that group.
+ * belongs to one group and matches anyone holding one of its functions (by name, ignoring
+ * case and extra spaces) in that group.
  */
 class MemberAccess
 {
@@ -18,25 +19,25 @@ class MemberAccess
      */
     public function accountsFor(array $functions): Collection
     {
-        $codesByGroup = [];
+        $namesByGroup = [];
         foreach ($functions as $function) {
-            $codesByGroup[strtoupper($function->group)][] = strtoupper($function->function);
+            $namesByGroup[strtoupper($function->group)][AccountFunction::matchKey($function->function)] = true;
         }
 
-        if ($codesByGroup === []) {
+        if ($namesByGroup === []) {
             return new Collection;
         }
 
+        // Names are compared in PHP, so the match is the same on every database collation.
         return User::query()
             ->where('kind', User::KIND_TEAM)
-            ->where(function (Builder $any) use ($codesByGroup) {
-                foreach ($codesByGroup as $group => $codes) {
-                    $any->orWhere(fn (Builder $team) => $team
-                        ->where('group_number', $group)
-                        ->whereHas('functionLinks', fn (Builder $links) => $links->whereIn('function_code', array_unique($codes))));
-                }
-            })
+            ->whereIn('group_number', array_keys($namesByGroup))
+            ->with('functionLinks')
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->filter(fn (User $team) => $team->functionLinks->contains(
+                fn (AccountFunction $link) => isset($namesByGroup[strtoupper((string) $team->group_number)][AccountFunction::matchKey($link->function_name)])
+            ))
+            ->values();
     }
 }

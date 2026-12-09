@@ -102,9 +102,11 @@ Groepsadmin, never both (`users.kind`):
   e-mails a new link.
 - **Team** (`team`): members log in with their scouts account (*Groepsadmin login*, via the
   scouts Keycloak, client `O3000P`). A team belongs to one **group** (`users.group_number`,
-  e.g. `O3100D`) and lists **function codes** within that group (e.g. `DC`, `ADC`). The team
-  form suggests the codes the website knows (the organisation, the districts and the scouting
-  groups) and warns, without blocking, about any other code; the list marks such a team with
+  e.g. `O3100D`) and lists **function names** within that group, as the Groepsadmin calls them
+  (its `omschrijving`, e.g. `Districtscommissaris`; compared ignoring case and extra spaces,
+  function codes such as `DC` do not match). The team form suggests the group numbers the
+  website knows (the organisation, the districts and the scouting groups) and warns, without
+  blocking, about any other group number; the list marks such a team with
   an orange "!" ("Onbekend groepsnummer"). A team for a group outside the gouw is fine. A member
   who holds one of those functions in that group gets that account (and can switch if several
   match). Nothing about the member is stored in the database: name and check time live in the

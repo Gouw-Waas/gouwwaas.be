@@ -14,7 +14,7 @@ class AdminUsersTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const CODE_MESSAGE = 'Een functiecode is een korte code zonder spaties, bv. GRL.';
+    private const NAME_MESSAGE = 'Een functienaam is hoogstens 100 tekens lang, bv. Groepsleiding.';
 
     private const GROUP_MESSAGE = 'Een groepsnummer bestaat uit 6 letters en cijfers, bv. O3100D.';
 
@@ -29,7 +29,7 @@ class AdminUsersTest extends TestCase
             'email' => 'klaas@example.com',
             'login' => 'groepsadmin',
             'group_number' => 'O3100D',
-            'functions' => "DC\nADC",
+            'functions' => "Districtscommissaris\nAdjunct districtscommissaris",
             ...$overrides,
         ];
     }
@@ -47,11 +47,11 @@ class AdminUsersTest extends TestCase
             ->assertSee('js/group-code-check.js', false);
     }
 
-    private function teamAccount(string $group = 'O3000P', string ...$codes): User
+    private function teamAccount(string $group = 'O3000P', string ...$names): User
     {
         $user = User::factory()->create(['group_number' => $group]);
-        foreach ($codes as $code) {
-            $user->functionLinks()->create(['function_code' => $code]);
+        foreach ($names as $name) {
+            $user->functionLinks()->create(['function_name' => $name]);
         }
 
         return $user;
@@ -87,7 +87,7 @@ class AdminUsersTest extends TestCase
             ->assertSee('Gebruiker of team toevoegen');
     }
 
-    public function test_admin_creates_a_team_with_one_group_and_its_function_codes(): void
+    public function test_admin_creates_a_team_with_one_group_and_its_function_names(): void
     {
         Notification::fake();
         $admin = User::factory()->admin()->create();
@@ -99,7 +99,7 @@ class AdminUsersTest extends TestCase
         $this->assertSame(User::KIND_TEAM, $user->kind);
         $this->assertFalse($user->is_admin);
         $this->assertSame('O3100D', $user->group_number);
-        $this->assertEqualsCanonicalizing(['DC', 'ADC'], $user->functionLinks->pluck('function_code')->all());
+        $this->assertEqualsCanonicalizing(['Districtscommissaris', 'Adjunct districtscommissaris'], $user->functionLinks->pluck('function_name')->all());
         Notification::assertNothingSent();
     }
 
@@ -118,21 +118,21 @@ class AdminUsersTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'klaas@example.com']);
     }
 
-    public function test_group_number_and_codes_are_capitalised_and_codes_deduplicated(): void
+    public function test_group_number_is_capitalised_and_function_names_tidied_and_deduplicated(): void
     {
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($admin)->post('/organisatie/gebruikers', $this->team([
             'group_number' => 'o3100d',
-            'functions' => "dc\nDC, Dc   adc\n\n",
+            'functions' => "Districtscommissaris\ndistrictscommissaris ,  Adjunct   districtscommissaris\r\n\n, ,",
         ]))->assertSessionHasNoErrors();
 
         $user = User::where('email', 'klaas@example.com')->firstOrFail();
         $this->assertSame('O3100D', $user->group_number);
-        $this->assertEqualsCanonicalizing(['DC', 'ADC'], $user->functionLinks->pluck('function_code')->all());
+        $this->assertEqualsCanonicalizing(['Districtscommissaris', 'Adjunct districtscommissaris'], $user->functionLinks->pluck('function_name')->all());
     }
 
-    public function test_a_team_may_start_without_function_codes(): void
+    public function test_a_team_may_start_without_functions(): void
     {
         $admin = User::factory()->admin()->create();
 
@@ -142,12 +142,12 @@ class AdminUsersTest extends TestCase
         $this->assertSame(0, User::where('email', 'klaas@example.com')->firstOrFail()->functionLinks()->count());
     }
 
-    public function test_an_overlong_function_code_is_a_validation_error(): void
+    public function test_an_overlong_function_name_is_a_validation_error(): void
     {
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($admin)->post('/organisatie/gebruikers', $this->team(['functions' => str_repeat('X', 101)]))
-            ->assertSessionHasErrors(['functions' => self::CODE_MESSAGE]);
+            ->assertSessionHasErrors(['functions' => self::NAME_MESSAGE]);
 
         $this->assertDatabaseMissing('users', ['email' => 'klaas@example.com']);
     }
@@ -171,10 +171,10 @@ class AdminUsersTest extends TestCase
             ->assertSessionHasErrors('email');
     }
 
-    public function test_admin_can_update_a_team_and_replace_its_group_and_codes(): void
+    public function test_admin_can_update_a_team_and_replace_its_group_and_functions(): void
     {
         $admin = User::factory()->admin()->create();
-        $user = $this->teamAccount('O3000P', 'GRL');
+        $user = $this->teamAccount('O3000P', 'Groepsleiding');
 
         $this->actingAs($admin)->put("/organisatie/gebruikers/{$user->id}", $this->team([
             'name' => 'Andere Naam',
@@ -184,7 +184,7 @@ class AdminUsersTest extends TestCase
         $user->refresh();
         $this->assertSame('Andere Naam', $user->name);
         $this->assertSame('O3100D', $user->group_number);
-        $this->assertEqualsCanonicalizing(['DC', 'ADC'], $user->functionLinks()->pluck('function_code')->all());
+        $this->assertEqualsCanonicalizing(['Districtscommissaris', 'Adjunct districtscommissaris'], $user->functionLinks()->pluck('function_name')->all());
     }
 
     public function test_admin_can_delete_a_team_account_but_not_themselves(): void
@@ -237,7 +237,7 @@ class AdminUsersTest extends TestCase
     {
         $local = User::factory()->local()->create();
         $target = User::factory()->admin()->create(['group_number' => 'O3000P']);
-        $target->functionLinks()->create(['function_code' => 'GRL']);
+        $target->functionLinks()->create(['function_name' => 'GRL']);
 
         $this->actingAs($local)->get("/organisatie/gebruikers/{$target->id}/edit")
             ->assertOk()->assertSee('name="is_admin"', false);
@@ -276,7 +276,7 @@ class AdminUsersTest extends TestCase
         $this->actingAs(User::factory()->admin()->create(['group_number' => 'O3000P']))
             ->get('/organisatie/gebruikers')
             ->assertOk()
-            ->assertSee('Team voor District Klaas (O3100D): GRL')
+            ->assertSee('Team voor District Klaas (O3100D)</span>', false)
             ->assertDontSee('aria-label="Onbekend groepsnummer"', false);
     }
 
@@ -287,7 +287,7 @@ class AdminUsersTest extends TestCase
         $this->actingAs(User::factory()->admin()->create(['group_number' => 'O3000P']))
             ->get('/organisatie/gebruikers')
             ->assertOk()
-            ->assertSee('Team voor O9999X: GRL')
+            ->assertSee('Team voor O9999X</span>', false)
             ->assertSee('aria-label="Onbekend groepsnummer"', false);
     }
 
@@ -302,17 +302,18 @@ class AdminUsersTest extends TestCase
             ->assertSee('aria-label="Onbekend groepsnummer"', false);
     }
 
-    public function test_index_lists_teams_with_their_group_and_codes(): void
+    public function test_index_lists_teams_with_their_group_only(): void
     {
         $actor = User::factory()->admin()->create(['name' => 'Actor Admin']);
         $plain = User::factory()->create(['name' => 'Gewone Leiding', 'group_number' => 'O3100D']);
-        $plain->functionLinks()->createMany([['function_code' => 'DC'], ['function_code' => 'ADC']]);
+        $plain->functionLinks()->createMany([['function_name' => 'Districtscommissaris'], ['function_name' => 'adjunct districtscommissaris']]);
         $protected = User::factory()->admin()->create(['name' => 'Andere Beheerder']);
         $unlinked = User::factory()->create(['name' => 'Nog Niet Gekoppeld']);
         $local = User::factory()->local()->create(['name' => 'Noodbeheerder']);
 
         $response = $this->actingAs($actor)->get('/organisatie/gebruikers')->assertOk();
-        $response->assertSee('Gewone Leiding')->assertSee('<span class="chip chip-static">Team voor District Klaas (O3100D): ADC, DC</span>', false)
+        $response->assertSee('Gewone Leiding')->assertSee('<span class="chip chip-static">Team voor District Klaas (O3100D)</span>', false)
+            ->assertDontSee('Districtscommissaris')
             ->assertSee('Andere Beheerder')->assertSee('Beheerder')
             ->assertDontSee('Noodbeheerder')
             ->assertSee("/organisatie/gebruikers/{$plain->id}/edit", false)
@@ -323,24 +324,24 @@ class AdminUsersTest extends TestCase
             ->assertDontSee('wachtwoord-reset', false);
     }
 
-    public function test_the_form_has_a_group_number_and_a_chip_input_for_codes(): void
+    public function test_the_form_has_a_group_number_and_a_chip_input_for_function_names(): void
     {
         $admin = User::factory()->admin()->create();
-        $team = $this->teamAccount('O3100D', 'DC', 'ADC');
+        $team = $this->teamAccount('O3100D', 'Districtscommissaris', 'Vrijwillig groepsadministrator');
 
         $this->actingAs($admin)->get("/organisatie/gebruikers/{$team->id}/edit")
             ->assertOk()
             ->assertSee('name="group_number" value="O3100D"', false)
-            ->assertSee('name="functions" value="ADC DC"', false)
+            ->assertSee('name="functions" value="Districtscommissaris, Vrijwillig groepsadministrator"', false)
             ->assertSee('data-chip-input', false)
             ->assertSee('js/chip-input.js', false)
-            ->assertSee('Typ een functiecode, bv. GRL, en druk op Enter.');
+            ->assertSee('Typ de naam van de functie zoals in de Groepsadmin, bv. Groepsleiding, en druk op Enter.');
     }
 
     public function test_function_links_cascade_when_the_account_is_deleted(): void
     {
         $admin = User::factory()->admin()->create();
-        $user = $this->teamAccount('O3000P', 'GRL');
+        $user = $this->teamAccount('O3000P', 'Groepsleiding');
 
         $this->actingAs($admin)->delete("/organisatie/gebruikers/{$user->id}");
 
@@ -407,7 +408,7 @@ class AdminUsersTest extends TestCase
         Notification::fake();
         $local = User::factory()->local()->create();
         $team = User::factory()->admin()->create(['group_number' => 'O3000P']);
-        $team->functionLinks()->create(['function_code' => 'GRL']);
+        $team->functionLinks()->create(['function_name' => 'GRL']);
 
         $this->actingAs($local)->put("/organisatie/gebruikers/{$team->id}", $this->gebruiker([
             'name' => $team->name, 'email' => $team->email, 'is_admin' => '1',
@@ -440,7 +441,7 @@ class AdminUsersTest extends TestCase
 
         $this->actingAs($admin)->get('/organisatie/gebruikers')->assertOk()
             ->assertSee('Externe Trainer')
-            ->assertSee('<span class="chip chip-static">Team voor Gouw Waas (O3000P): –</span>', false)
+            ->assertSee('<span class="chip chip-static">Team voor Gouw Waas (O3000P)</span>', false)
             ->assertDontSee('Gebruiker, logt in')->assertDontSee('Team via de Groepsadmin')
             ->assertDontSee('Noodbeheerder');
     }

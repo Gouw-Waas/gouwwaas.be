@@ -33,7 +33,7 @@ class PullProductionDataTest extends TestCase
             ['id' => 7, 'name' => 'Echte Admin', 'email' => 'echte.admin@example.be', 'password' => Hash::make('geheim'), 'is_admin' => true],
             ['id' => 8, 'name' => 'Leiding', 'email' => 'leiding@example.be', 'password' => Hash::make('geheim'), 'is_admin' => false],
         ]);
-        $production->table('account_functions')->insert(['user_id' => 8, 'function_code' => 'GRL']);
+        $production->table('account_functions')->insert(['user_id' => 8, 'function_name' => 'GRL']);
         $production->table('activities')->insert(['id' => 3, 'user_id' => 7, 'title' => 'Gouwdag', 'slug' => 'gouwdag', 'description' => 'x', 'location' => 'Karree', 'starts_at' => '2026-12-01 10:00', 'registration_deadline' => '2026-11-30 10:00']);
         $production->table('activity_fields')->insert([
             ['id' => 1, 'activity_id' => 3, 'label' => 'Telefoon', 'type' => 'tel'],
