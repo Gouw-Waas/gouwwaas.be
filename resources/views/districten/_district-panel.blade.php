@@ -41,7 +41,7 @@
 
 @can('admin')
     <p class="map-panel-admin">
-        <a href="{{ route('districten.edit', $district['key']) }}" class="button button-ghost button-small">Logo wijzigen</a>
+        <a href="{{ route('districten.edit', $district['key']) }}" class="button button-ghost button-small">District bewerken</a>
         <a href="{{ route('groepen.create', ['district' => $district['key']]) }}" class="button button-ghost button-small">Groep toevoegen</a>
     </p>
 @endcan

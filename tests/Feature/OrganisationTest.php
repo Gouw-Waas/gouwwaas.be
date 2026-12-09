@@ -24,6 +24,7 @@ class OrganisationTest extends TestCase
     {
         return [
             'name' => 'Gouw Test',
+            'code' => 'O3000P',
             'building' => 'Testhuis',
             'street' => 'Teststraat 1',
             'city' => '9000 Gent',
@@ -47,6 +48,33 @@ class OrganisationTest extends TestCase
             ->assertOk()
             ->assertSee('value="Apostelstraat 5"', false)
             ->assertSeeInOrder(['Gegevens', 'Gebruikers', 'Attest']);
+    }
+
+    public function test_the_code_defaults_to_the_gouw_code(): void
+    {
+        $this->assertSame('O3000P', Organisation::current()->code);
+
+        $this->actingAs(User::factory()->admin()->create())->get('/organisatie')
+            ->assertOk()
+            ->assertSee('value="O3000P"', false);
+    }
+
+    public function test_admin_saves_the_code_upper_case(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->put('/organisatie', $this->details(['code' => 'o3000x']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('O3000X', Organisation::query()->value('code'));
+    }
+
+    public function test_the_code_is_required_valid_and_not_a_district_code(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        foreach (['', 'abc', 'O3100D', 'o3100d'] as $code) {
+            $this->put('/organisatie', $this->details(['code' => $code]))->assertSessionHasErrors('code');
+        }
     }
 
     public function test_admin_saves_details_and_they_are_used_everywhere(): void

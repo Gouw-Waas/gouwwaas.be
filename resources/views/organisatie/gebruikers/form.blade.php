@@ -76,8 +76,15 @@
                 <div data-team-fields>
                     <div class="field">
                         <label for="group_number">Groepsnummer</label>
-                        <input id="group_number" type="text" name="group_number" value="{{ old('group_number', $user->group_number) }}" maxlength="6" autocomplete="off" spellcheck="false" class="input-code" aria-describedby="group_number-hint @error('group_number') group_number-error @enderror" @error('group_number') aria-invalid="true" @enderror>
-                        <p class="muted small" id="group_number-hint">De groep of het district in de Groepsadmin waar dit team bij hoort, bv. O3000P voor de gouw.</p>
+                        <input id="group_number" type="text" name="group_number" value="{{ old('group_number', $user->group_number) }}" maxlength="6" autocomplete="off" spellcheck="false" class="input-code" list="group-codes" data-group-code aria-describedby="group_number-hint group_number-warning @error('group_number') group_number-error @enderror" @error('group_number') aria-invalid="true" @enderror>
+                        <datalist id="group-codes">
+                            @foreach ($groupCodes as $code => $label)
+                                <option value="{{ $code }}">{{ $label }}</option>
+                            @endforeach
+                        </datalist>
+                        <p class="muted small" id="group_number-hint">De groep of het district in de Groepsadmin waar dit team bij hoort, bv. O3000P voor de gouw. Kies uit de lijst of typ een code.</p>
+                        {{-- Shown by public/js/group-code-check.js; saving stays possible (groups outside the gouw). --}}
+                        <p class="flash flash-warning small" id="group_number-warning" data-group-code-warning aria-live="polite" hidden>Deze code hoort niet bij de gouw, een district of een groep op de website. Klopt hij?</p>
                         @error('group_number')
                             <p class="error" id="group_number-error">{{ $message }}</p>
                         @enderror
@@ -110,4 +117,5 @@
 
     <script src="{{ asset('js/chip-input.js') }}?v={{ filemtime(public_path('js/chip-input.js')) }}"></script>
     <script src="{{ asset('js/account-form.js') }}?v={{ filemtime(public_path('js/account-form.js')) }}"></script>
+    <script src="{{ asset('js/group-code-check.js') }}?v={{ filemtime(public_path('js/group-code-check.js')) }}"></script>
 @endsection
