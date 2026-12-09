@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\District;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -51,12 +52,12 @@ class WhoIsWhoTest extends TestCase
             ->assertDontSee('Vacant')
             ->assertDontSee('Bewerken');
 
-        foreach (config('gouw.districts') as $district) {
-            $response->assertSee('District '.$district['name']);
+        foreach (District::ordered() as $district) {
+            $response->assertSee('District '.$district->name);
         }
 
         $this->assertSame(3, Role::where('category', Role::BUREAU)->count());
-        $this->assertSame(count(config('gouw.districts')), Role::where('category', Role::DISTRICT)->count());
+        $this->assertSame(District::count(), Role::where('category', Role::DISTRICT)->count());
     }
 
     public function test_functions_without_people_are_listed_at_the_bottom_with_a_call_to_action(): void

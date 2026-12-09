@@ -2,15 +2,15 @@
 
 namespace App\Support;
 
+use App\Models\ScoutGroup;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Str;
 
 /**
  * The district outlines on the map on /districten, read from the GeoJSON file in
  * config('gouw.boundaries') (resources/geo/district-borders.geojson).
  *
- * Features are matched to the districts in config/gouw.php by their "District" property
- * (the district's name). Coordinates are turned around to Leaflet's [latitude, longitude]
+ * Features are matched to the districts (App\Models\District) by their "key" property
+ * (the district's key, not its name: admins can rename a district). Coordinates are turned around to Leaflet's [latitude, longitude]
  * and simplified: the source has a point every few metres, which would make the page
  * ten times heavier without a visible difference. Rings without area (drawing leftovers)
  * are dropped. The result is cached until the file changes.
@@ -51,21 +51,16 @@ class DistrictBoundaries
     /** @return array<string, array<mixed>> */
     private static function read(string $file): array
     {
-        /** @var array<string, array{name: string, color: string}> $districts */
-        $districts = config('gouw.districts');
-        $keys = [];
-        foreach ($districts as $key => $district) {
-            $keys[Str::lower($district['name'])] = $key;
-        }
+        $keys = array_keys(ScoutGroup::districts());
 
         $geojson = json_decode((string) file_get_contents($file), true);
         $boundaries = [];
 
         foreach ($geojson['features'] ?? [] as $feature) {
-            $key = $keys[Str::lower(trim($feature['properties']['District'] ?? ''))] ?? null;
+            $key = trim((string) ($feature['properties']['key'] ?? ''));
             $geometry = $feature['geometry'] ?? [];
 
-            if (! $key) {
+            if (! in_array($key, $keys, true)) {
                 continue;
             }
 

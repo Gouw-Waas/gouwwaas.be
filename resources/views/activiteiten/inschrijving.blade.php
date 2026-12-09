@@ -4,10 +4,16 @@
 
 {{-- A registration's own page: checkout for paid activities, the page Mollie sends people back to,
      and the confirmation. Only reachable with the registration's secret token. --}}
+@if ($minimal)
+    @push('head')
+        <meta name="robots" content="noindex">
+    @endpush
+@endif
+
 @section('content')
     <section class="page-header">
         <div class="container">
-            <p><a href="{{ route('activiteiten.show', $activity) }}" class="back-link">{{ $activity->title }}</a></p>
+            <p><a href="{{ route($minimal ? 'activiteiten.minimal' : 'activiteiten.show', $activity) }}" class="back-link">{{ $activity->title }}</a></p>
             <h1>{{ $registration->isConfirmed() ? 'Je bent ingeschreven!' : ($registration->isFree() ? 'Inschrijving' : 'Betalen') }}</h1>
         </div>
     </section>

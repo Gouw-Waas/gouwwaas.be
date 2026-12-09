@@ -49,6 +49,34 @@ class OrganisationTest extends TestCase
             ->assertSeeInOrder(['Gegevens', 'Gebruikers', 'Attest']);
     }
 
+    public function test_the_code_defaults_to_the_gouw_code_and_is_shown_read_only(): void
+    {
+        $this->assertSame('O3000P', Organisation::current()->code);
+
+        $this->actingAs(User::factory()->admin()->create())->get('/organisatie')
+            ->assertOk()
+            ->assertSee('O3000P')
+            ->assertDontSee('name="code"', false);
+    }
+
+    public function test_the_code_cannot_be_changed(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->put('/organisatie', $this->details(['code' => 'O3000X']))
+            ->assertSessionHasErrors('code');
+
+        $this->assertSame('O3000P', Organisation::current()->code);
+    }
+
+    public function test_saving_without_a_row_keeps_the_default_code(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->put('/organisatie', $this->details())
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('O3000P', Organisation::query()->value('code'));
+    }
+
     public function test_admin_saves_details_and_they_are_used_everywhere(): void
     {
         $this->setUpCertificates();

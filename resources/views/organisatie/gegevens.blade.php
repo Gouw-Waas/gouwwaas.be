@@ -21,6 +21,12 @@
                 Antwoorden op een attest-e-mail gaan naar dit e-mailadres.
             </p>
 
+            <div class="field">
+                <span class="label">Groepsnummer</span>
+                <p><span class="input-code">{{ $organisation->code }}</span></p>
+                <p class="muted small">Het groepsnummer van de organisatie in de Groepsadmin. Het kan niet gewijzigd worden: teams van de gouw horen via dit nummer bij de organisatie.</p>
+            </div>
+
             @foreach ([
                 'name' => ['Naam', 'text', 100, 'organization', 'bv. Gouw Waas'],
                 'building' => ['Gebouw (optioneel)', 'text', 255, 'off', 'bv. Gouwhuis Karree'],

@@ -54,6 +54,31 @@
                     </div>
                 @endif
 
+                @can('link', App\Models\Role::class)
+                    @php
+                        $linkable = App\Models\User::query()->whereIn('kind', App\Models\Role::LINKABLE_KINDS)->orderBy('name')->get();
+                        $linked = (string) old('user_id', $role->user_id);
+                    @endphp
+                    <div class="field">
+                        <label for="user_id">Wie mag deze functie bewerken? <span class="muted">(optioneel)</span></label>
+                        <select id="user_id" name="user_id" aria-describedby="user_id-hint @error('user_id') user_id-error @enderror" @error('user_id') aria-invalid="true" @enderror>
+                            <option value="">Alleen beheerders</option>
+                            @foreach ($linkable as $account)
+                                <option value="{{ $account->id }}" @selected($linked === (string) $account->id)>{{ $account->name }} ({{ $account->isTeam() ? 'team' : 'gebruiker' }})</option>
+                            @endforeach
+                        </select>
+                        <p class="hint" id="user_id-hint">
+                            Dit team of deze gebruiker kan de functie, de contactgegevens en de mensen aanpassen.
+                            @if ($role->category === App\Models\Role::DISTRICT)
+                                Het team van dit district kan dat altijd. Een gekoppeld account kan ook het district en zijn groepen bewerken.
+                            @endif
+                        </p>
+                        @error('user_id')
+                            <p class="error" id="user_id-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+                @endcan
+
                 <div class="field">
                     <label for="description">Beschrijving <span class="muted">(optioneel)</span></label>
                     <textarea id="description" name="description" rows="5" maxlength="5000" aria-describedby="description-hint @error('description') description-error @enderror" @error('description') aria-invalid="true" @enderror>{{ old('description', $role->description) }}</textarea>
@@ -121,7 +146,7 @@
             </div>
         </form>
 
-        @if ($role->exists && $role->isAdjunct())
+        @if ($role->exists && $role->isAdjunct() && auth()->user()->can('admin'))
             <form method="POST" action="{{ route('wie-is-wie.destroy', $role) }}" class="danger-zone"
                   data-confirm="&quot;{{ $role->title }}&quot; verwijderen?" data-confirm-text="De functie en alle gekoppelde personen (met hun foto's) verdwijnen definitief.">
                 @csrf

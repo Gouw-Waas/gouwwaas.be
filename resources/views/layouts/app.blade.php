@@ -22,9 +22,14 @@
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
     @stack('head')
 </head>
-<body>
+@php($minimal = $minimal ?? false)
+<body @class(['is-minimal' => $minimal])>
     <a href="#content" class="skip-link">Naar de inhoud</a>
 
+    @if ($minimal)
+        {{-- An activity without the site around it (activiteiten.minimal): only who organises it. --}}
+        @include('activiteiten._organiser-bar')
+    @else
     <header class="site-header" data-site-header>
         <div class="container header-inner">
             <a href="{{ route('home') }}" class="brand">
@@ -52,7 +57,13 @@
                         </form>
                     </div>
                 @else
-                    <a href="{{ route('login') }}" class="button button-ghost button-small">Inloggen</a>
+                    <div class="account-actions account-login">
+                        <a href="{{ route('login.scouts') }}" class="button button-ghost button-small">Inloggen</a>
+                        <a href="{{ route('login') }}" class="button button-ghost button-small account-login-more">
+                            <span class="visually-hidden">Andere manieren om in te loggen</span>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </a>
+                    </div>
                 @endauth
             </div>
         </div>
@@ -60,6 +71,7 @@
     @include('layouts._sidenav', ['account' => true])
     {{-- Right after the header, so a phone never shows the tabs before the burger. --}}
     <script src="{{ asset('js/nav.js') }}?v={{ filemtime(public_path('js/nav.js')) }}"></script>
+    @endif
 
     {{-- Floats above the page and fades out after 3 seconds (CSS only); hovering pauses it. --}}
     @if (session('status'))
@@ -90,6 +102,14 @@
     <script src="{{ asset('js/site.js') }}?v={{ filemtime(public_path('js/site.js')) }}"></script>
 
     @php($organisation = \App\Models\Organisation::current())
+    @if ($minimal)
+    <footer class="site-footer minimal-footer">
+        <div class="container footer-bottom-inner">
+            <span>Inschrijven via <a href="{{ route('home') }}" target="_blank" rel="noopener">{{ $organisation->name }}</a></span>
+            <a href="{{ route('privacy') }}" target="_blank" rel="noopener">Privacyverklaring</a>
+        </div>
+    </footer>
+    @else
     <footer class="site-footer">
         <div class="container footer-inner">
             <div class="footer-about">
@@ -129,5 +149,6 @@
             </div>
         </div>
     </footer>
+    @endif
 </body>
 </html>

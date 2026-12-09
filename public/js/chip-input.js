@@ -1,17 +1,29 @@
 /*
- * Chip input for text fields with [data-chip-input] (the function codes of a team).
+ * Chip input for text fields with [data-chip-input] (the function names of a team).
  *
- * Without JavaScript the field is a plain text input with codes separated by spaces. With it,
- * the field becomes a hidden input and every code is a chip with a remove button:
- * - Enter, a space or a comma turns what was typed into a chip (in capitals, no duplicates).
+ * Without JavaScript the field is a plain text input with names separated by commas. With it,
+ * the field becomes a hidden input and every name is a chip with a remove button:
+ * - Enter or a comma turns what was typed into a chip; a name may contain spaces
+ *   ("Vrijwillig groepsadministrator"). A name that differs only in case or spacing from an
+ *   existing chip is not added twice.
  * - Backspace in the empty text box removes the last chip.
  * - Whatever is still typed when leaving the box or submitting the form becomes a chip too.
- * The hidden input always holds the codes, one per line, which is what the server reads.
+ * The hidden input always holds the names, one per line, which is what the server reads.
  */
 (() => {
+    const tidy = (name) => name.replace(/\s+/g, ' ').trim();
+    const key = (name) => tidy(name).toLowerCase();
+
     document.querySelectorAll('input[data-chip-input]').forEach((source) => {
-        const codes = source.value.split(/[\s,]+/).filter(Boolean).map((code) => code.toUpperCase());
-        const unique = [...new Set(codes)];
+        const unique = [];
+        const add = (text) => {
+            for (const name of text.split(/[\r\n,]+/).map(tidy).filter(Boolean)) {
+                if (! unique.some((existing) => key(existing) === key(name))) {
+                    unique.push(name);
+                }
+            }
+        };
+        add(source.value);
 
         const wrapper = document.createElement('div');
         wrapper.className = 'chip-input';
@@ -46,20 +58,20 @@
         };
 
         const render = () => {
-            list.replaceChildren(...unique.map((code) => {
+            list.replaceChildren(...unique.map((name) => {
                 const chip = document.createElement('li');
                 chip.className = 'chip';
 
                 const label = document.createElement('span');
-                label.textContent = code;
+                label.textContent = name;
 
                 const remove = document.createElement('button');
                 remove.type = 'button';
                 remove.className = 'chip-remove';
-                remove.setAttribute('aria-label', `${code} verwijderen`);
+                remove.setAttribute('aria-label', `${name} verwijderen`);
                 remove.textContent = '×';
                 remove.addEventListener('click', () => {
-                    unique.splice(unique.indexOf(code), 1);
+                    unique.splice(unique.indexOf(name), 1);
                     render();
                     typing.focus();
                 });
@@ -72,18 +84,13 @@
         };
 
         const commit = () => {
-            for (const code of typing.value.split(/[\s,]+/).filter(Boolean)) {
-                const upper = code.toUpperCase();
-                if (! unique.includes(upper)) {
-                    unique.push(upper);
-                }
-            }
+            add(typing.value);
             typing.value = '';
             render();
         };
 
         typing.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter' || event.key === ',' || event.key === ' ') {
+            if (event.key === 'Enter' || event.key === ',') {
                 event.preventDefault();
                 commit();
             } else if (event.key === 'Backspace' && typing.value === '' && unique.length > 0) {
@@ -92,9 +99,9 @@
             }
         });
 
-        // Pasting "GRL DC VGA" gives three chips.
+        // Pasting "Groepsleiding, Districtscommissaris" (or one per line) gives two chips.
         typing.addEventListener('input', () => {
-            if (/[\s,]/.test(typing.value)) {
+            if (/[\r\n,]/.test(typing.value)) {
                 commit();
             }
         });

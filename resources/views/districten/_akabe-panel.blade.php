@@ -25,7 +25,7 @@
 <ul class="map-panel-groups">
     @foreach ($akabeGroups as $group)
         <li>
-            <a href="#{{ $group->anchor() }}" data-select="{{ $group->anchor() }}" style="--district: {{ config("gouw.districts.{$group->district}.color") }}">
+            <a href="#{{ $group->anchor() }}" data-select="{{ $group->anchor() }}" style="--district: {{ $districts[$group->district]['color'] ?? '' }}">
                 <span @class(['legend-dot', 'legend-dot-akabe', 'is-tak' => $group->akabe === 'tak']) aria-hidden="true"></span>
                 <span class="legend-name">{{ $group->name }}</span>
                 <span class="muted">{{ $group->akabeLabel() }}</span>

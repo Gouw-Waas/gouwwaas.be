@@ -6,6 +6,10 @@ document.addEventListener('click', (event) => {
     // × on the status toast
     const close = event.target.closest('[data-toast-close]');
     if (close) close.closest('.toast').remove();
+
+    // "Deelbare link": copy the link to the clipboard; the link itself opens it in a new tab
+    const share = event.target.closest('[data-copy-link]');
+    if (share && navigator.clipboard) navigator.clipboard.writeText(share.href).catch(() => {});
 });
 
 document.addEventListener('change', (event) => {

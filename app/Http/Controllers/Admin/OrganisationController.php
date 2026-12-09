@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Organisatie → Gegevens: the organisation's name, address, e-mail and logo.
+ * Organisatie → Gegevens: the organisation's name, Groepsadmin code, address, e-mail and logo.
  */
 class OrganisationController extends Controller
 {
@@ -28,13 +28,18 @@ class OrganisationController extends Controller
         $logoMessage = 'Laad een PNG-afbeelding op van maximaal 2 MB.';
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
+            // Teams belong to the organisation by this code: it only changes through a migration.
+            'code' => ['prohibited'],
             'building' => ['nullable', 'string', 'max:255'],
             'street' => ['required', 'string', 'max:255'],
             'city' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255'],
             'logo' => ['nullable', 'image', 'mimes:png', 'max:2048'],
             'remove_logo' => ['boolean'],
-        ], ['logo.image' => $logoMessage, 'logo.mimes' => $logoMessage, 'logo.max' => $logoMessage]);
+        ], [
+            'code.prohibited' => 'Het groepsnummer van de organisatie kan niet gewijzigd worden.',
+            'logo.image' => $logoMessage, 'logo.mimes' => $logoMessage, 'logo.max' => $logoMessage,
+        ]);
 
         $organisation = Organisation::current();
         $organisation->fill($validated)->save();

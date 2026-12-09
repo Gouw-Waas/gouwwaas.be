@@ -39,11 +39,15 @@ class ScoutGroup extends Model
     }
 
     /**
-     * @return array<string, array{name: string, color: string}>
+     * The districts by key, in their order (App\Models\District).
+     *
+     * @return array<string, array{name: string, color: string, code: string}>
      */
     public static function districts(): array
     {
-        return config('gouw.districts');
+        return District::ordered()
+            ->mapWithKeys(fn (District $district) => [$district->key => $district->only(['name', 'color', 'code'])])
+            ->all();
     }
 
     /**
@@ -54,9 +58,10 @@ class ScoutGroup extends Model
      */
     public static function byDistrict(): array
     {
+        $districts = static::districts();
         $groups = [];
         foreach (static::orderBy('name')->get() as $group) {
-            $groups[$group->districtName()][] = $group;
+            $groups[$districts[$group->district]['name'] ?? $group->district][] = $group;
         }
         ksort($groups);
 
@@ -65,7 +70,7 @@ class ScoutGroup extends Model
 
     public function districtName(): string
     {
-        return config("gouw.districts.{$this->district}.name", $this->district);
+        return District::where('key', $this->district)->value('name') ?? $this->district;
     }
 
     public function typeLabel(): string
