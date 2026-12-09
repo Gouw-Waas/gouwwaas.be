@@ -52,7 +52,13 @@
                         </form>
                     </div>
                 @else
-                    <a href="{{ route('login') }}" class="button button-ghost button-small">Inloggen</a>
+                    <div class="account-actions account-login">
+                        <a href="{{ route('login.scouts') }}" class="button button-ghost button-small">Inloggen</a>
+                        <a href="{{ route('login') }}" class="button button-ghost button-small account-login-more">
+                            <span class="visually-hidden">Andere manieren om in te loggen</span>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </a>
+                    </div>
                 @endauth
             </div>
         </div>
