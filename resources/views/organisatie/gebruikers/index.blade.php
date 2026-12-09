@@ -5,17 +5,14 @@
 {{-- Organisatie → Gebruikers & teams (admins). Fallback admins are managed on the server and not listed. --}}
 @section('content')
     <section class="page-header">
-        <div class="container">
+        <div class="container page-header-row">
             <h1>Organisatie</h1>
+            <a href="{{ route('gebruikers.create') }}" class="button">Gebruiker of team toevoegen</a>
         </div>
         @include('organisatie._tabs')
     </section>
 
     <section class="container section">
-        <div class="section-actions">
-            <a href="{{ route('gebruikers.create') }}" class="button">Gebruiker of team toevoegen</a>
-        </div>
-
         @error('user')
             <p class="flash flash-error" role="alert">{{ $message }}</p>
         @enderror
