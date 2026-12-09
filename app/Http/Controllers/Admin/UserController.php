@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -145,6 +146,20 @@ class UserController extends Controller
         $gebruiker->delete();
 
         return redirect()->route('gebruikers.index')->with('status', "{$gebruiker->name} is verwijderd.");
+    }
+
+    /**
+     * "Wachtwoord resetten" for a gebruiker: the current password stops working at once, the
+     * account is logged out everywhere and gets an e-mail to choose a new one.
+     */
+    public function resetPassword(User $gebruiker): RedirectResponse
+    {
+        Gate::authorize('resetPassword', $gebruiker);
+
+        $gebruiker->dropPassword();
+        $gebruiker->sendPasswordResetNotification(Password::broker()->createToken($gebruiker));
+
+        return back()->with('status', "Het wachtwoord van {$gebruiker->name} is ongeldig gemaakt en er is een e-mail gestuurd naar {$gebruiker->email} om een nieuw wachtwoord te kiezen.");
     }
 
     private function wantsAdmin(Request $request): bool

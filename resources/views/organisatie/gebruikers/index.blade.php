@@ -34,23 +34,24 @@
                             @endif
                         </p>
                         <p class="muted">{{ $user->email }}</p>
-                        <p class="muted small">
-                            @if ($user->isTeam())
-                                Team via de Groepsadmin, {{ $user->group_number }}:
-                                @forelse ($user->functionLinks->sortBy('function_code') as $link)
-                                    <span class="chip chip-static">{{ $link->function_code }}</span>
-                                @empty
-                                    nog geen functies gekoppeld: niemand kan op dit team inloggen.
-                                @endforelse
-                            @else
-                                Gebruiker, logt in met wachtwoord.
-                            @endif
-                        </p>
+                        @if ($user->isTeam())
+                            {{-- One chip for the whole team: its group and the function codes within it. --}}
+                            <p><span class="chip chip-static">{{ $user->group_number }}: {{ $user->functionLinks->pluck('function_code')->sort()->implode(', ') ?: '–' }}</span></p>
+                        @endif
                     </div>
 
                     <div class="user-actions">
                         @can('update', $user)
                             <a href="{{ route('gebruikers.edit', $user) }}" class="button button-ghost button-small">Bewerken</a>
+                        @endcan
+
+                        @can('resetPassword', $user)
+                            <form method="POST" action="{{ route('gebruikers.wachtwoord-reset', $user) }}"
+                                  data-confirm="Wachtwoord van {{ $user->name }} resetten?" data-confirm-button="Wachtwoord resetten"
+                                  data-confirm-text="Het huidige wachtwoord wordt meteen ongeldig en {{ $user->name }} wordt overal afgemeld. Er gaat een e-mail naar {{ $user->email }} om een nieuw wachtwoord te kiezen.">
+                                @csrf
+                                <button type="submit" class="button button-ghost button-small">Wachtwoord resetten</button>
+                            </form>
                         @endcan
 
                         @can('delete', $user)

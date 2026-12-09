@@ -97,7 +97,9 @@ The site is in Dutch (`APP_LOCALE=nl`).
 Groepsadmin, never both (`users.kind`):
 
 - **Gebruiker** (`user`): e-mail and password, managed under Organisatie → Gebruikers & teams;
-  never an admin. A new gebruiker gets an e-mail to choose a password (valid 24 hours).
+  never an admin. A new gebruiker gets an e-mail to choose a password (valid 24 hours);
+  "Wachtwoord resetten" in the list makes the current password unusable, logs them out and
+  e-mails a new link.
 - **Team** (`team`): members log in with their scouts account (*Groepsadmin login*, via the
   scouts Keycloak, client `O3000P`). A team belongs to one **group** (`users.group_number`,
   e.g. `O3100D`) and lists **function codes** within that group (e.g. `DC`, `ADC`). A member

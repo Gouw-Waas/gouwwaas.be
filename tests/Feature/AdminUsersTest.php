@@ -260,15 +260,14 @@ class AdminUsersTest extends TestCase
     {
         $actor = User::factory()->admin()->create(['name' => 'Actor Admin']);
         $plain = User::factory()->create(['name' => 'Gewone Leiding', 'group_number' => 'O3100D']);
-        $plain->functionLinks()->create(['function_code' => 'DC']);
+        $plain->functionLinks()->createMany([['function_code' => 'DC'], ['function_code' => 'ADC']]);
         $protected = User::factory()->admin()->create(['name' => 'Andere Beheerder']);
         $unlinked = User::factory()->create(['name' => 'Nog Niet Gekoppeld']);
         $local = User::factory()->local()->create(['name' => 'Noodbeheerder']);
 
         $response = $this->actingAs($actor)->get('/organisatie/gebruikers')->assertOk();
-        $response->assertSee('Gewone Leiding')->assertSee('O3100D')->assertSee('>DC<', false)
+        $response->assertSee('Gewone Leiding')->assertSee('<span class="chip chip-static">O3100D: ADC, DC</span>', false)
             ->assertSee('Andere Beheerder')->assertSee('Beheerder')
-            ->assertSee('nog geen functies gekoppeld: niemand kan op dit team inloggen.')
             ->assertDontSee('Noodbeheerder')
             ->assertSee("/organisatie/gebruikers/{$plain->id}/edit", false)
             ->assertSee('action="'.route('gebruikers.destroy', $plain).'"', false)
@@ -394,8 +393,9 @@ class AdminUsersTest extends TestCase
         User::factory()->local()->create(['name' => 'Noodbeheerder']);
 
         $this->actingAs($admin)->get('/organisatie/gebruikers')->assertOk()
-            ->assertSee('Externe Trainer')->assertSee('Gebruiker, logt in met wachtwoord.')
-            ->assertSee('Team via de Groepsadmin, O3000P')
+            ->assertSee('Externe Trainer')
+            ->assertSee('<span class="chip chip-static">O3000P: –</span>', false)
+            ->assertDontSee('Gebruiker, logt in')->assertDontSee('Team via de Groepsadmin')
             ->assertDontSee('Noodbeheerder');
     }
 
@@ -413,5 +413,41 @@ class AdminUsersTest extends TestCase
         $this->actingAs($admin)->get("/organisatie/gebruikers/{$team->id}/edit")->assertOk()
             ->assertSee('name="login" value="groepsadmin" checked', false)
             ->assertSee("Groep, functies en beheerdersrechten vallen weg, en er gaat een e-mail naar {$team->email} om een wachtwoord te kiezen.");
+    }
+
+    public function test_admin_resets_a_gebruikers_password(): void
+    {
+        Notification::fake();
+        $admin = User::factory()->admin()->create();
+        $user = User::factory()->passwordUser()->create();
+        $token = $user->remember_token;
+
+        $this->actingAs($admin)->get('/organisatie/gebruikers')
+            ->assertSee('action="'.route('gebruikers.wachtwoord-reset', $user).'"', false);
+
+        $this->actingAs($admin)->from('/organisatie/gebruikers')
+            ->post("/organisatie/gebruikers/{$user->id}/wachtwoord-reset")
+            ->assertRedirect('/organisatie/gebruikers')
+            ->assertSessionHas('status');
+
+        $user->refresh();
+        $this->assertFalse(Hash::check('password', $user->password));
+        $this->assertNotSame($token, $user->remember_token);
+        Notification::assertSentTo($user, ResetPassword::class, fn (ResetPassword $mail) => ! $mail->newAccount);
+    }
+
+    public function test_teams_and_fallback_admins_have_no_password_reset(): void
+    {
+        Notification::fake();
+        $local = User::factory()->local()->create();
+        $team = $this->teamAccount('O3100D', 'DC');
+        $other = User::factory()->local()->create();
+
+        $this->actingAs($local)->get('/organisatie/gebruikers')
+            ->assertDontSee('action="'.route('gebruikers.wachtwoord-reset', $team).'"', false);
+        $this->actingAs($local)->post("/organisatie/gebruikers/{$team->id}/wachtwoord-reset")->assertForbidden();
+        $this->actingAs($local)->post("/organisatie/gebruikers/{$other->id}/wachtwoord-reset")->assertForbidden();
+        $this->actingAs($team)->post("/organisatie/gebruikers/{$team->id}/wachtwoord-reset")->assertForbidden();
+        Notification::assertNothingSent();
     }
 }

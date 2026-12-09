@@ -32,6 +32,12 @@ class UserPolicy
         return $this->update($actor, $account) && ! $actor->is($account);
     }
 
+    /** Only gebruikers have a password an admin can reset (teams log in through the Groepsadmin). */
+    public function resetPassword(User $actor, User $account): bool
+    {
+        return $account->kind === User::KIND_USER && $this->update($actor, $account);
+    }
+
     /** Only a fallback admin hands out admin rights, and only to teams. */
     public function markAdmin(User $actor): bool
     {

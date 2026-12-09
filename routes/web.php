@@ -131,6 +131,8 @@ Route::middleware('auth')->group(function () {
             Route::resource('gebruikers', UserController::class)
                 ->except('show')
                 ->parameters(['gebruikers' => 'gebruiker']);
+            Route::post('/gebruikers/{gebruiker}/wachtwoord-reset', [UserController::class, 'resetPassword'])
+                ->name('gebruikers.wachtwoord-reset');
 
             Route::get('/attest', [CertificateSettingsController::class, 'edit'])->name('attest.instellingen');
             Route::put('/attest', [CertificateSettingsController::class, 'update'])->name('attest.instellingen.update');
