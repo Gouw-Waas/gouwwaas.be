@@ -266,7 +266,7 @@ class AdminUsersTest extends TestCase
         $local = User::factory()->local()->create(['name' => 'Noodbeheerder']);
 
         $response = $this->actingAs($actor)->get('/organisatie/gebruikers')->assertOk();
-        $response->assertSee('Gewone Leiding')->assertSee('<span class="chip chip-static">O3100D: ADC, DC</span>', false)
+        $response->assertSee('Gewone Leiding')->assertSee('<span class="chip chip-static">Team voor O3100D: ADC, DC</span>', false)
             ->assertSee('Andere Beheerder')->assertSee('Beheerder')
             ->assertDontSee('Noodbeheerder')
             ->assertSee("/organisatie/gebruikers/{$plain->id}/edit", false)
@@ -394,7 +394,7 @@ class AdminUsersTest extends TestCase
 
         $this->actingAs($admin)->get('/organisatie/gebruikers')->assertOk()
             ->assertSee('Externe Trainer')
-            ->assertSee('<span class="chip chip-static">O3000P: –</span>', false)
+            ->assertSee('<span class="chip chip-static">Team voor O3000P: –</span>', false)
             ->assertDontSee('Gebruiker, logt in')->assertDontSee('Team via de Groepsadmin')
             ->assertDontSee('Noodbeheerder');
     }

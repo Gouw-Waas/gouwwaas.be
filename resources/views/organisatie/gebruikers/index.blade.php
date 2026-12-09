@@ -26,15 +26,15 @@
                             @if ($user->is_admin)
                                 <span class="badge">Beheerder</span>
                             @endif
+                            @if ($user->isTeam())
+                                {{-- One chip for the whole team: its group and the function codes within it. --}}
+                                <span class="chip chip-static">Team voor {{ $user->group_number }}: {{ $user->functionLinks->pluck('function_code')->sort()->implode(', ') ?: '–' }}</span>
+                            @endif
                             @if ($user->is(auth()->user()))
                                 <span class="badge badge-muted">Jij</span>
                             @endif
                         </p>
                         <p class="muted">{{ $user->email }}</p>
-                        @if ($user->isTeam())
-                            {{-- One chip for the whole team: its group and the function codes within it. --}}
-                            <p><span class="chip chip-static">{{ $user->group_number }}: {{ $user->functionLinks->pluck('function_code')->sort()->implode(', ') ?: '–' }}</span></p>
-                        @endif
                     </div>
 
                     <div class="user-actions">
