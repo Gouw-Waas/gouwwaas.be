@@ -76,25 +76,64 @@ class DistrictMapTest extends TestCase
         $svg = UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
 
         $this->post('/districten/groepen', $this->validGroup(['logo' => $svg]))->assertSessionHasErrors('logo');
-        $this->put('/districten/klaas', ['logo' => $svg])->assertSessionHasErrors('logo');
+        $this->put('/districten/klaas', $this->klaas(['logo' => $svg]))->assertSessionHasErrors('logo');
+    }
+
+    /**
+     * Klaas's details as the form sends them, with overrides.
+     *
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function klaas(array $overrides = []): array
+    {
+        return ['name' => 'Klaas', 'color' => '#e0761a', 'code' => 'O3100D', ...$overrides];
+    }
+
+    public function test_admin_edits_a_districts_name_colour_and_code(): void
+    {
+        $this->actingAs($this->admin());
+
+        $this->put('/districten/klaas', ['name' => 'Klaasland', 'color' => '#123456', 'code' => 'o3199d'])
+            ->assertRedirect(route('districten').'#district-klaas')
+            ->assertSessionHas('status', 'District Klaasland is bijgewerkt.');
+
+        $district = District::where('key', 'klaas')->firstOrFail();
+        $this->assertSame(['Klaasland', '#123456', 'O3199D'], [$district->name, $district->color, $district->code]);
+
+        $this->get('/districten')->assertSee('District Klaasland')->assertSee('#123456');
+        $this->get('/districten/klaas/bewerken')->assertSee('value="O3199D"', false);
+    }
+
+    public function test_a_district_code_must_be_valid_and_unique(): void
+    {
+        $this->actingAs($this->admin());
+
+        $this->put('/districten/klaas', $this->klaas(['code' => 'O3200D']))->assertSessionHasErrors('code'); // Durme's
+        $this->put('/districten/klaas', $this->klaas(['code' => 'o3000p']))->assertSessionHasErrors('code'); // the organisation's
+        $this->put('/districten/klaas', $this->klaas(['code' => 'abc']))->assertSessionHasErrors('code');
+        $this->put('/districten/klaas', $this->klaas(['code' => '']))->assertSessionHasErrors('code');
+        $this->put('/districten/klaas', $this->klaas(['name' => '', 'color' => 'red']))->assertSessionHasErrors(['name', 'color']);
+
+        $this->put('/districten/klaas', $this->klaas())->assertSessionHasNoErrors();
     }
 
     public function test_admin_sets_and_removes_a_district_logo(): void
     {
         $this->get('/districten/klaas/bewerken')->assertRedirect('/login');
-        $this->actingAs(User::factory()->create())->put('/districten/klaas', ['logo' => $this->logo()])->assertForbidden();
+        $this->actingAs(User::factory()->create())->put('/districten/klaas', $this->klaas(['logo' => $this->logo()]))->assertForbidden();
 
         $this->actingAs($this->admin());
-        $this->get('/districten')->assertSee('Logo wijzigen');
+        $this->get('/districten')->assertSee('District bewerken');
         $this->get('/districten/klaas/bewerken')->assertOk()->assertSee('District Klaas bewerken');
         $this->get('/districten/brussel/bewerken')->assertNotFound();
 
-        $this->put('/districten/klaas', ['logo' => $this->logo()])->assertRedirect(route('districten').'#district-klaas');
+        $this->put('/districten/klaas', $this->klaas(['logo' => $this->logo()]))->assertRedirect(route('districten').'#district-klaas');
         $path = District::where('key', 'klaas')->value('logo_path');
         Storage::disk('public')->assertExists($path);
         $this->get('/districten')->assertSee('alt="Logo van district Klaas"', false);
 
-        $this->put('/districten/klaas', ['remove_logo' => '1'])->assertRedirect();
+        $this->put('/districten/klaas', $this->klaas(['remove_logo' => '1']))->assertRedirect();
         $this->assertNull(District::where('key', 'klaas')->value('logo_path'));
         Storage::disk('public')->assertMissing($path);
     }
