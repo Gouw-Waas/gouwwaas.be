@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Auth\MemberDirectory;
 use App\Auth\MemberFunction;
+use App\Auth\MemberSession;
 use App\Models\Activity;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -95,17 +96,16 @@ class RefreshMemberAccessTest extends TestCase
         $this->get('/account-kiezen')->assertOk()->assertSee('Account A')->assertSee($c->name)->assertDontSee('Account B');
     }
 
-    public function test_a_recheck_that_matches_nothing_is_refused(): void
+    public function test_a_recheck_that_matches_nothing_leaves_a_guest(): void
     {
         $this->staleMemberOnB();
         $this->fakeKeycloak([new MemberFunction('X9999Z', 'LID')]);
 
         $this->get('/profiel')->assertRedirect(route('login.scouts'));
-        $this->followingRedirects()
-            ->get('/login/scouts/callback')
-            ->assertSee('Je hebt geen functie in de gouw of een district die toegang geeft tot deze website.');
+        $this->get('/login/scouts/callback')->assertRedirect(route('home'));
 
         $this->assertGuest();
+        $this->assertTrue(MemberSession::isGuest(session()->driver()));
     }
 
     public function test_form_submissions_are_not_interrupted(): void

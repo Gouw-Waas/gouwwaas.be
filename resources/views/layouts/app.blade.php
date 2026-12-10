@@ -39,7 +39,7 @@
             @include('layouts._tabs')
 
             <div class="account">
-                @auth
+                @if (auth()->check())
                     <div class="account-actions">
                         <a href="{{ route('profiel') }}" @class(['button', 'button-ghost', 'button-small', 'account-profile', 'is-active' => request()->routeIs('profiel')]) title="Profiel">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
@@ -56,9 +56,17 @@
                             <button type="submit" class="button button-ghost button-small">Uitloggen</button>
                         </form>
                     </div>
+                @elseif (\App\Auth\MemberSession::isGuest(session()->driver()))
+                    <div class="account-actions">
+                        <span class="account-name account-guest">@include('layouts._guest-label')</span>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="button button-ghost button-small">Uitloggen</button>
+                        </form>
+                    </div>
                 @else
                     <a href="{{ route('login') }}" class="button button-ghost button-small">Inloggen</a>
-                @endauth
+                @endif
             </div>
         </div>
     </header>

@@ -185,4 +185,60 @@ class RegistrationTest extends TestCase
         $this->actingAs($mine->user)->delete("/activiteiten/{$mine->slug}/inschrijvingen/{$registration->id}")->assertNotFound();
         $this->assertModelExists($registration);
     }
+
+    /** @param list<int> $accounts */
+    private function memberSession(?string $email = 'sam@example.com', array $accounts = []): array
+    {
+        return ['member' => ['name' => 'Sam Scout', 'email' => $email, 'accounts' => $accounts, 'checked_at' => now()->timestamp]];
+    }
+
+    public function test_the_form_is_prefilled_for_a_groepsadmin_member(): void
+    {
+        $activity = Activity::factory()->create();
+
+        foreach (["/activiteiten/{$activity->slug}", "/activiteiten/{$activity->slug}/minimal"] as $url) {
+            $this->withSession($this->memberSession())->get($url)->assertOk()
+                ->assertSee('value="Sam Scout"', false)
+                ->assertSee('value="sam@example.com"', false);
+        }
+    }
+
+    public function test_the_form_is_prefilled_for_a_team_member(): void
+    {
+        $activity = Activity::factory()->create();
+        $team = User::factory()->create();
+
+        $this->actingAs($team)->withSession($this->memberSession(accounts: [$team->id]))
+            ->get("/activiteiten/{$activity->slug}")->assertOk()
+            ->assertSee('value="Sam Scout"', false)
+            ->assertSee('value="sam@example.com"', false);
+    }
+
+    public function test_the_form_is_empty_for_a_visitor(): void
+    {
+        $activity = Activity::factory()->create();
+
+        $this->get("/activiteiten/{$activity->slug}")->assertOk()
+            ->assertDontSee('value="Sam Scout"', false)
+            ->assertSee('id="reg-email" type="email" name="email" value=""', false);
+    }
+
+    public function test_a_member_without_an_email_gets_only_the_name(): void
+    {
+        $activity = Activity::factory()->create();
+
+        $this->withSession($this->memberSession(email: null))->get("/activiteiten/{$activity->slug}")->assertOk()
+            ->assertSee('value="Sam Scout"', false)
+            ->assertSee('id="reg-email" type="email" name="email" value=""', false);
+    }
+
+    public function test_old_input_wins_over_the_prefill(): void
+    {
+        $activity = Activity::factory()->create();
+
+        $this->withSession($this->memberSession() + ['_old_input' => ['name' => 'Iemand Anders']])
+            ->get("/activiteiten/{$activity->slug}")->assertOk()
+            ->assertSee('value="Iemand Anders"', false)
+            ->assertDontSee('value="Sam Scout"', false);
+    }
 }
