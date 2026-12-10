@@ -111,4 +111,12 @@ class PrivacyAndErrorPagesTest extends TestCase
             $this->assertStringContainsString("<p class=\"error-code\">{$code}</p>", $html);
         }
     }
+
+    public function test_the_privacy_statement_explains_the_guest_login_and_the_prefill(): void
+    {
+        $this->get('/privacy')->assertOk()
+            ->assertSee('e-mailadres')
+            ->assertSee('als gast')
+            ->assertSee('inschrijvingsformulier');
+    }
 }
