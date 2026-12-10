@@ -70,7 +70,7 @@
                     </div>
 
                     <div class="field">
-                        <label for="website">Website <span class="muted">(optioneel)</span></label>
+                        <label for="website">Website</label>
                         <input id="website" type="url" name="website" value="{{ old('website', $group->website) }}" maxlength="255" placeholder="https://…" @error('website') aria-invalid="true" aria-describedby="website-error" @enderror>
                         @error('website')
                             <p class="error" id="website-error">{{ $message }}</p>
@@ -108,7 +108,7 @@
                 @enderror
 
                 <div class="field" data-akabe-note @if ($akabe === '') hidden @endif>
-                    <label for="akabe_note">Toelichting <span class="muted">(optioneel)</span></label>
+                    <label for="akabe_note">Toelichting</label>
                     <input id="akabe_note" type="text" name="akabe_note" value="{{ old('akabe_note', $group->akabe_note) }}" maxlength="255" placeholder="bv. Akabetak De Durpers, 8 tot 25 jaar" @error('akabe_note') aria-invalid="true" aria-describedby="akabe-note-error" @enderror>
                     @error('akabe_note')
                         <p class="error" id="akabe-note-error">{{ $message }}</p>

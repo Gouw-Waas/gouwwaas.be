@@ -68,7 +68,7 @@
                     </div>
 
                     <div class="field">
-                        <label for="image">Achtergrondafbeelding <span class="muted">(optioneel)</span></label>
+                        <label for="image">Achtergrondafbeelding</label>
                         @if ($activity->imageUrl())
                             <div class="image-current">
                                 <img src="{{ $activity->imageUrl() }}" alt="Huidige achtergrondafbeelding" class="image-preview" data-image-preview>
@@ -101,7 +101,7 @@
                     </div>
 
                     <div class="field">
-                        <label for="ends_at">Einde <span class="muted">(optioneel)</span></label>
+                        <label for="ends_at">Einde</label>
                         <input id="ends_at" type="datetime-local" name="ends_at" value="{{ old('ends_at', $inputDate($activity->ends_at)) }}" @error('ends_at') aria-invalid="true" aria-describedby="ends-at-error" @enderror>
                         @error('ends_at')
                             <p class="error" id="ends-at-error">{{ $message }}</p>
@@ -129,7 +129,7 @@
                     </div>
 
                     <div class="field">
-                        <label for="capacity">Maximum aantal deelnemers <span class="muted">(optioneel)</span></label>
+                        <label for="capacity">Maximum aantal deelnemers</label>
                         <input id="capacity" type="number" name="capacity" min="1" max="10000" step="1" inputmode="numeric" value="{{ old('capacity', $activity->capacity) }}" aria-describedby="capacity-hint @error('capacity') capacity-error @enderror" @error('capacity') aria-invalid="true" @enderror>
                         <p class="hint" id="capacity-hint" data-info>Leeg laten = geen maximum. Is de activiteit volzet, dan kan niemand zich nog inschrijven.</p>
                         @error('capacity')
@@ -144,7 +144,7 @@
 
                 <div class="form-grid form-grid-3">
                     <div class="field">
-                        <label for="training_hours">Vormingsuren <span class="muted">(optioneel)</span></label>
+                        <label for="training_hours">Vormingsuren</label>
                         <input id="training_hours" type="text" name="training_hours" inputmode="decimal" maxlength="4" placeholder="bv. 7,5" value="{{ old('training_hours', $activity->trainingHoursLabel()) }}" aria-describedby="training_hours-hint @error('training_hours') training_hours-error @enderror" @error('training_hours') aria-invalid="true" @enderror>
                         <p class="hint" id="training_hours-hint" data-info>Alleen nodig als deelnemers een deelnameattest krijgen. Leeg = geen attesten.</p>
                         @error('training_hours')

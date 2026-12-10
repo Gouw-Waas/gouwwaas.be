@@ -1,6 +1,6 @@
 {{-- Logo upload with preview of the current logo. $logoUrl: current logo or null. --}}
 <div class="field">
-    <span class="label">Logo <span class="muted">(optioneel)</span></span>
+    <span class="label">Logo</span>
 
     <div class="logo-field">
         <div class="logo-preview" data-logo-preview>

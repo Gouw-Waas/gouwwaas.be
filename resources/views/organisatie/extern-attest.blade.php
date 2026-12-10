@@ -45,7 +45,7 @@
             <div class="form-grid form-grid-4">
                 @foreach ([
                     'starts_on' => ['Startdatum', 'date', null, true, null],
-                    'ends_on' => ['Einddatum (optioneel)', 'date', null, false, null],
+                    'ends_on' => ['Einddatum', 'date', null, false, null],
                     'training_hours' => ['Vormingsuren', 'text', 4, true, 'bv. 7,5'],
                     'price' => ['Deelnameprijs in euro', 'text', 7, true, 'bv. 12,50 (0 = gratis)'],
                 ] as $field => [$label, $type, $max, $required, $placeholder])
@@ -69,7 +69,7 @@
             </div>
 
             <div class="field">
-                <label for="file">Of een CSV-bestand <span class="muted">(optioneel)</span></label>
+                <label for="file">Of een CSV-bestand</label>
                 <input id="file" type="file" name="file" accept=".csv,text/csv,text/plain" aria-describedby="file-hint @error('file') file-error @enderror" @error('file') aria-invalid="true" @enderror>
                 <p class="hint" id="file-hint" data-info>Bv. een export uit Excel met een kolom naam en een kolom e-mailadres. Het bestand wordt niet bewaard.</p>
                 @error('file')

@@ -1722,30 +1722,70 @@ a.group-row:hover .group-name { color: var(--olive); }
 
 .field { margin-bottom: 16px; }
 
-/* (i) next to a label: shows the explanation under the field (public/js/site.js). */
-/* Inline, so the (i) follows the last word, also when the label wraps. */
+/* Required fields: a red asterisk after the label. Labels that already carry one (.required)
+   are skipped. */
+.field:has(:is(input, select, textarea):required) > label:not(:has(.required))::after,
+.field:has(:is(input, select, textarea):required) > .label-row > label:not(:has(.required))::after {
+    content: " *";
+    color: var(--red);
+}
+
+/* (i) next to a label, with the explanation in a balloon above it (public/js/site.js). */
 .label-row { margin-bottom: 6px; }
 .label-row > label,
 .label-row > .label { display: inline; margin: 0; }
 
+.info { position: relative; display: inline-block; margin-left: 4px; vertical-align: middle; }
+
 .info-toggle {
-    display: inline-grid;
+    display: grid;
     place-items: center;
     width: 20px;
     height: 20px;
-    margin: -3px 0 0 4px;
+    margin-top: -3px;
     padding: 0;
     border: 1.5px solid var(--muted);
     border-radius: 999px;
     background: transparent;
     color: var(--muted);
     font: italic 700 .75rem/1 Georgia, serif;
-    vertical-align: middle;
     cursor: pointer;
 }
 
 .info-toggle:hover,
 .info-toggle[aria-expanded="true"] { border-color: var(--olive); background: var(--olive); color: #fff; }
+
+.info-pop {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: -12px;
+    z-index: 50;
+    width: max-content;
+    max-width: min(300px, calc(100vw - 48px));
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--ink);
+    color: #fff;
+    font-size: .875rem;
+    font-weight: 400;
+    line-height: 1.45;
+    box-shadow: 0 8px 24px rgba(31, 36, 8, .25);
+}
+
+.info-pop[hidden] { display: none; }
+
+/* The arrow, pointing at the (i). */
+.info-pop::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 18px;
+    border: 7px solid transparent;
+    border-top-color: var(--ink);
+}
+
+.info-left .info-pop { left: auto; right: -12px; }
+.info-left .info-pop::after { left: auto; right: 18px; }
 
 /* A read-only value in a form, as tall as an input so it lines up in a grid. */
 .static-value { display: flex; align-items: center; min-height: 48px; margin: 0; font-weight: 700; }

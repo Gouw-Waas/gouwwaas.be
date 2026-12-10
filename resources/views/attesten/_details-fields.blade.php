@@ -13,7 +13,7 @@
 </div>
 
 <div class="field">
-    <label for="organiser_group_id">Verantwoordelijke groep <span class="muted">(optioneel)</span></label>
+    <label for="organiser_group_id">Verantwoordelijke groep</label>
     <select id="organiser_group_id" name="organiser_group_id" aria-describedby="organiser_group_id-hint @error('organiser_group_id') organiser_group_id-error @enderror" @error('organiser_group_id') aria-invalid="true" @enderror>
         <option value="">Geen: de vormingsverantwoordelijke organiseert zelf</option>
         @foreach ($groups as $district => $districtGroups)

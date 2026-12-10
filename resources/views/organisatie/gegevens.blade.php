@@ -40,7 +40,7 @@
                     @foreach ([
                         'name' => ['Naam', 'text', 100, 'organization', 'bv. Gouw Waas'],
                         'email' => ['E-mailadres', 'email', 255, 'email', null],
-                        'building' => ['Gebouw (optioneel)', 'text', 255, 'off', 'bv. Gouwhuis Karree'],
+                        'building' => ['Gebouw', 'text', 255, 'off', 'bv. Gouwhuis Karree'],
                         'street' => ['Straat en nummer', 'text', 255, 'street-address', null],
                         'city' => ['Postcode en gemeente', 'text', 255, 'off', 'bv. 9100 Sint-Niklaas'],
                     ] as $field => [$label, $type, $max, $autocomplete, $placeholder])
