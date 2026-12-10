@@ -50,7 +50,8 @@ about them is stored in the database.
 - **`MemberSession`** also keeps the e-mail (`Socialite` `getEmail()`, may be null). A member
   session with no account ids is a guest (`isGuest()`).
 - **Callback** (`ScoutsLoginController`): when `accountsFor()` is empty, start a member session
-  with no accounts, regenerate the session id and redirect to `intended(home)`. (A logged-in
+  with no accounts, regenerate the session id, forget `url.intended` and redirect to home (an
+  intended admin page would only send the guest back to `/login`). (A logged-in
   password user can only get here by URL, bookmark or an old tab; that edge case keeps today's
   refusal on the home page, unchanged.) A failed Keycloak or member-API call still refuses as today and clears any member state.
 - **Re-check of a team member** whose functions no longer match: `RefreshMemberAccess` already logs
