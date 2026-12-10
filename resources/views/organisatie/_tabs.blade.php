@@ -1,9 +1,8 @@
-{{-- The tabs of Organisatie (admins): details, users and the participation certificate. --}}
+{{-- The tabs of Organisatie (admins): details (with logo and stamp), users and external certificates. --}}
 <nav class="container subtabs" aria-label="Organisatie">
     @foreach ([
-        ['Gegevens', route('organisatie.edit'), ['organisatie.*']],
+        ['Gegevens', route('organisatie.edit'), ['organisatie.*', 'attest.voorbeeld']],
         ['Gebruikers & teams', route('gebruikers.index'), ['gebruikers.*']],
-        ['Attest', route('attest.instellingen'), ['attest.instellingen*', 'attest.voorbeeld']],
         ['Extern attest', route('attest.extern'), ['attest.extern*']],
     ] as [$label, $url, $patterns])
         @php($active = request()->routeIs(...$patterns))
