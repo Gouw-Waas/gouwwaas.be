@@ -37,7 +37,7 @@ class ExternalCertificateTest extends TestCase
      */
     private function send(array $overrides = []): TestResponse
     {
-        return $this->actingAs(User::factory()->admin()->create())->post('/organisatie/extern-attest', $overrides + [
+        return $this->actingAs(User::factory()->create())->post('/activiteiten/extern-attest', $overrides + [
             'title' => 'Groepsleidingsweekend',
             'organiser_group_id' => $this->group->id,
             'training_lead' => 'lelie',
@@ -49,19 +49,40 @@ class ExternalCertificateTest extends TestCase
         ]);
     }
 
-    public function test_admin_sees_the_tab_others_do_not(): void
+    public function test_any_logged_in_user_can_open_it_guests_cannot(): void
     {
-        $this->actingAs(User::factory()->admin()->create())->get('/organisatie/extern-attest')
+        $this->actingAs(User::factory()->create())->get('/activiteiten/extern-attest')
             ->assertOk()->assertSee('Extern attest')->assertSee('Verantwoordelijke groep')->assertSee('Scouts Testdorp')->assertSee('District Lelie');
 
-        $this->actingAs(User::factory()->create())->get('/organisatie/extern-attest')->assertForbidden();
-        $this->actingAs(User::factory()->create())->post('/organisatie/extern-attest')->assertForbidden();
+        $this->actingAs(User::factory()->create())->get('/activiteiten')->assertSee('href="'.route('attest.extern').'"', false);
+
+        auth()->logout();
+        $this->get('/activiteiten/extern-attest')->assertRedirect('/login');
+        $this->post('/activiteiten/extern-attest')->assertRedirect('/login');
+        $this->get('/activiteiten')->assertDontSee('Extern attest');
+    }
+
+    public function test_old_organisatie_link_redirects(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())->get('/organisatie/extern-attest')
+            ->assertRedirect('/activiteiten/extern-attest');
+    }
+
+    public function test_sending_is_rate_limited(): void
+    {
+        $user = User::factory()->create();
+        foreach (range(1, 5) as $i) {
+            $this->actingAs($user)->post('/activiteiten/extern-attest', ['title' => ''])->assertRedirect();
+        }
+
+        $this->actingAs($user)->post('/activiteiten/extern-attest', ['title' => ''])->assertStatus(429);
+        $this->actingAs(User::factory()->create())->post('/activiteiten/extern-attest', ['title' => ''])->assertRedirect();
     }
 
     public function test_sends_one_mail_per_participant_and_stores_nothing(): void
     {
         $this->send()
-            ->assertRedirect('/organisatie/extern-attest')
+            ->assertRedirect('/activiteiten/extern-attest')
             ->assertSessionHas('status', '2 attesten verstuurd.')
             ->assertSessionHasNoErrors();
 
@@ -211,7 +232,7 @@ class ExternalCertificateTest extends TestCase
 
     public function test_send_button_confirms_neutrally_and_only_once(): void
     {
-        $this->actingAs(User::factory()->admin()->create())->get('/organisatie/extern-attest')
+        $this->actingAs(User::factory()->admin()->create())->get('/activiteiten/extern-attest')
             ->assertSee('data-confirm-button="Versturen"', false)
             ->assertSee('data-confirm-tone="neutral"', false)
             ->assertSee('data-submit-once', false);
@@ -222,11 +243,11 @@ class ExternalCertificateTest extends TestCase
         $admin = User::factory()->admin()->create();
         $this->send(['participants' => "An;flash-check@example.com\nBert"]);
 
-        $this->actingAs($admin)->get('/organisatie/extern-attest')->assertSee('flash-check@example.com');
+        $this->actingAs($admin)->get('/activiteiten/extern-attest')->assertSee('flash-check@example.com');
         $this->assertNull(session()->getOldInput('participants'));
         $this->assertFalse(session()->has('errors'));
 
-        $this->actingAs($admin)->get('/organisatie/extern-attest')->assertDontSee('flash-check@example.com');
+        $this->actingAs($admin)->get('/activiteiten/extern-attest')->assertDontSee('flash-check@example.com');
     }
 
     public function test_activity_fields_and_hours_validated(): void

@@ -1,10 +1,9 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers;
 
 use App\Certificates\CertificateRenderer;
 use App\Certificates\ParticipantList;
-use App\Http\Controllers\Controller;
 use App\Mail\CertificateMail;
 use App\Models\Activity;
 use App\Models\Registration;
@@ -20,7 +19,7 @@ use Illuminate\View\View;
 use Throwable;
 
 /**
- * Organisatie → Extern attest: participation certificates for an activity a subgroup organised.
+ * Activiteiten → Extern attest (any logged-in user): participation certificates for an activity a subgroup organised.
  * The activity and its participants only exist for the length of the request: nothing is
  * stored, so there's no history and no protection against sending twice beyond the form.
  */
@@ -36,7 +35,7 @@ class ExternalCertificateController extends Controller
 
     public function edit(CertificateRenderer $renderer): View
     {
-        return view('organisatie.extern-attest', ['problems' => $renderer->problems(), 'groups' => ScoutGroup::byDistrict()]);
+        return view('activiteiten.extern-attest', ['problems' => $renderer->problems(), 'groups' => ScoutGroup::byDistrict()]);
     }
 
     public function send(Request $request, CertificateRenderer $renderer): RedirectResponse

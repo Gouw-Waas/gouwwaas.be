@@ -49,7 +49,7 @@
                             <a href="{{ route('account.choose') }}" class="button button-ghost button-small">Ander account</a>
                         @endif
                         @can('admin')
-                            <a href="{{ route('organisatie.edit') }}" @class(['button', 'button-ghost', 'button-small', 'is-active' => request()->routeIs('organisatie.*', 'gebruikers.*', 'attest.*')])>Organisatie</a>
+                            <a href="{{ route('organisatie.edit') }}" @class(['button', 'button-ghost', 'button-small', 'is-active' => request()->routeIs('organisatie.*', 'gebruikers.*', 'attest.voorbeeld')])>Organisatie</a>
                         @endcan
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
