@@ -18,7 +18,15 @@ When the work for a spec or plan is done:
 3. Open the PR against `main` with `gh pr create`. In the body, cover what changed and why,
    link the spec and plan under `docs/superpowers/`, give the test result, and list anything
    not verified (for example "not checked in a browser"). End with the attribution line.
-4. Report the PR URL, the rulings and the deferred minors. Don't ask a merge/PR/keep question.
+4. Put the user's main checkout on the PR's branch, ready to try out:
+   `php scripts/dev-pr.php <PR number> --no-serve`, run from the main checkout
+   (`C:/Users/robin/PhpstormProjects/gouwwaas.be`). It removes the spec's worktree (only when
+   everything in it is committed and pushed), switches the checkout, runs `composer install` and
+   rebuilds the local database like `composer dev:local`. A server already running on :8000
+   picks up the new code. If the script refuses (for example uncommitted changes in the main
+   checkout), don't work around it: report why and leave the checkout as it is.
+5. Report the PR URL, which branch the checkout is on now, the rulings and the deferred minors.
+   Don't ask a merge/PR/keep question.
 
 This replaces step 4 ("Present Options") of superpowers:finishing-a-development-branch for this
 repo. Its other steps still apply.

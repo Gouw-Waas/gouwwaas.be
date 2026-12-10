@@ -35,16 +35,16 @@ At the start of a new spec, before the first commit:
 Brainstorming questions and reading code may happen before the worktree exists. The worktree
 must exist before anything is written.
 
-## Continuing a spec
+## After the PR
 
-If a worktree for the spec already exists (`git worktree list`), keep working there. Review
-comments on its PR get fixed in that same worktree.
+Once the PR is open, the `pr-after-spec` skill moves the branch to the main checkout
+(`scripts/dev-pr.php` removes the worktree), because the user wants to try the PR there. From then
+on, review fixes for that PR happen in the main checkout on that branch: it is checked out there
+at the user's request. A worktree that is still there (the PR wasn't opened yet) is where work on
+the spec continues: `git worktree list`.
 
-## Cleanup
-
-Keep the worktree while its PR is open (see the `pr-after-spec` skill). Once the PR is merged or
-closed: `git worktree remove .claude/worktrees/<topic>`, then `git worktree prune`. If removal is
-refused because of uncommitted files, show them to the user. Never `--force` on your own.
+Never `git worktree remove --force` on your own: if removal is refused because of uncommitted
+files, show them to the user.
 
 ## When to ask after all
 
