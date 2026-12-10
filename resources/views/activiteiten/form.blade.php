@@ -152,7 +152,7 @@
                         @enderror
                     </div>
 
-                    @include('attesten._details-fields', ['selectedGroup' => old('organiser_group_id', $activity->organiser_group_id), 'selectedLead' => old('training_lead', $activity->training_lead)])
+                    @include('attesten._details-fields', ['withHours' => true, 'selectedGroup' => old('organiser_group_id', $activity->organiser_group_id), 'selectedLead' => old('training_lead', $activity->training_lead)])
                 </div>
             </div>
 
@@ -237,6 +237,28 @@
     </section>
 
     <script nonce="{{ $cspNonce ?? '' }}">
+        // Lead and responsible group only matter for a certificate: show them once training hours
+        // (more than 0) are filled in, and then the lead is required. Hidden fields are disabled,
+        // so they are not sent. Without JavaScript both are always shown.
+        (() => {
+            const hours = document.getElementById('training_hours');
+            const details = document.querySelectorAll('[data-training-detail]');
+            const lead = document.getElementById('training_lead');
+            if (! hours || ! details.length) return;
+
+            const update = () => {
+                const show = parseFloat(hours.value.replace(',', '.')) > 0;
+                details.forEach((field) => {
+                    field.hidden = ! show;
+                    field.querySelectorAll('select').forEach((select) => { select.disabled = ! show; });
+                });
+                lead.required = show;
+            };
+
+            hours.addEventListener('input', update);
+            update();
+        })();
+
         // Background image: phone photos are large, so make them at most 1920 pixels wide (JPEG)
         // before uploading, and show a preview. Without JavaScript the original is uploaded.
         (() => {
