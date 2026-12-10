@@ -198,6 +198,8 @@ a:hover { color: var(--olive-dark); }
 .account-profile { gap: 6px; padding-left: 10px; }
 .account-profile svg { flex: none; }
 .account-name { max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A Groepsadmin guest: just the name, no profile button. */
+.account-guest { align-self: center; padding: 0 6px; font-weight: 600; font-size: .875rem; }
 
 /* Burger: public/js/nav.js sets .is-compact when the tabs don't fit. The header is then
    only the logo and the burger; the tabs and the login state move to the side menu. */
@@ -321,6 +323,7 @@ html:has(.sidenav[open]) { overflow: hidden; }
 .sidenav-profile { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; }
 .sidenav-profile svg { flex: none; }
 .sidenav-account > .button { margin-left: 8px; }
+.sidenav-guest { margin: 0; padding-left: 8px; font-weight: 600; }
 
 /* Buttons */
 .button {

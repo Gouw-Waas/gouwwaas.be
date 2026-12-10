@@ -122,9 +122,10 @@ Route::middleware('guest')->group(function () {
     Route::post('/wachtwoord-herstellen', [PasswordResetController::class, 'update'])->middleware('throttle:5,1')->name('password.update');
 });
 
-Route::middleware('auth')->group(function () {
-    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+// Not behind `auth`: a Groepsadmin guest (see MemberSession::isGuest) logs out here too.
+Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
+Route::middleware('auth')->group(function () {
     Route::get('/profiel', [ProfileController::class, 'show'])->name('profiel');
     Route::put('/profiel/wachtwoord', [ProfileController::class, 'updatePassword'])->name('profiel.wachtwoord');
 
