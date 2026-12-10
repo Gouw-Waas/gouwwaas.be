@@ -29,6 +29,10 @@ PhpStorm has two run configurations for this (`.run/`), or use Composer:
 - `composer dev:local` – starts the Docker database (MariaDB 10.6, the production
   version, on port 3307), replaces the local database with an anonymised copy of the
   production data, and serves on :8000. Log in as **admin@gouwwaas.be** / **password**.
+- `composer dev:pr 24` – the same as `dev:local`, on the branch of pull request #24 (or give a
+  branch name; nothing = the current branch). Refuses when you have uncommitted changes, takes the
+  branch over from its `.claude/worktrees/` worktree when that is fully pushed, and leaves a server
+  that is already running on :8000 running: it serves the new code straight away.
 - `composer dev:prod` – serves on :8001 against the **production database**. Everything
   you change there is live. Sessions and cache stay on your machine and e-mail only goes
   to the log, but data you save is real.
