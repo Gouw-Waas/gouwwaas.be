@@ -90,8 +90,7 @@ The site is in Dutch (`APP_LOCALE=nl`).
 - `/organisatie` – admins only ("Organisatie" in the header), four tabs: **Gegevens**
   (the organisation's name, address and e-mail), **Gebruikers & teams** (`/organisatie/gebruikers`:
   add, edit, convert and delete gebruikers and teams), **Attest**
-  (`/organisatie/attest`: certificate stamp and preview) and **Extern attest**
-  (`/organisatie/extern-attest`: certificates for an activity someone else organised)
+  (`/organisatie/attest`: certificate stamp and preview)
 
 **Users and admins.** Every account logs in **either** with a password **or** through the
 Groepsadmin, never both (`users.kind`):
@@ -238,7 +237,8 @@ without a vormingsverantwoordelijke on the activity, no certificates
 can be made and the overview says why.
 
 **External certificates.** When a group or district organised the activity and the gouw only
-provides the certificates, admins use Organisatie → Extern attest (`/organisatie/extern-attest`):
+provides the certificates, any logged-in user uses Activiteiten → Extern attest (`/activiteiten/extern-attest`, at most
+5 sends per 10 minutes):
 activity details (title, vormingsverantwoordelijke, optional responsible group, dates, vormingsuren, price) and a
 list of participants, pasted or as a CSV upload (name and e-mail per line, `;` or `,`, either
 order; an Excel export with a header works). Every line is checked before anything is sent.

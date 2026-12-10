@@ -2,13 +2,13 @@
 
 @section('title', 'Extern attest')
 
-{{-- Organisatie → Extern attest: certificates for an activity a subgroup organised, sent from a list (admins). Nothing is stored. --}}
+{{-- Activiteiten → Extern attest: certificates for an activity a subgroup organised, sent from a list (any logged-in user). Nothing is stored. --}}
 @section('content')
     <section class="page-header">
         <div class="container">
-            <h1>Organisatie</h1>
+            <p><a href="{{ route('activiteiten.index') }}" class="back-link">Activiteiten</a></p>
+            <h1>Extern attest</h1>
         </div>
-        @include('organisatie._tabs')
     </section>
 
     <section class="container section">

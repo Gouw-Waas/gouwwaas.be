@@ -32,7 +32,7 @@
                             <li><a href="{{ route('account.choose') }}" class="sidenav-link">Ander account</a></li>
                         @endif
                         @can('admin')
-                            <li><a href="{{ route('organisatie.edit') }}" @class(['sidenav-link', 'active' => request()->routeIs('organisatie.*', 'gebruikers.*', 'attest.*')])>Organisatie</a></li>
+                            <li><a href="{{ route('organisatie.edit') }}" @class(['sidenav-link', 'active' => request()->routeIs('organisatie.*', 'gebruikers.*', 'attest.voorbeeld')])>Organisatie</a></li>
                         @endcan
                     </ul>
                     <form method="POST" action="{{ route('logout') }}">

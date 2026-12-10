@@ -46,7 +46,8 @@ class OrganisationTest extends TestCase
         $this->actingAs(User::factory()->admin()->create())->get('/organisatie')
             ->assertOk()
             ->assertSee('value="Apostelstraat 5"', false)
-            ->assertSeeInOrder(['Gegevens', 'Gebruikers', 'Extern attest']);
+            ->assertSeeInOrder(['Gegevens', 'Gebruikers'])
+            ->assertDontSee('Extern attest');
     }
 
     public function test_the_code_defaults_to_the_gouw_code_and_is_shown_read_only(): void

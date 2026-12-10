@@ -3,7 +3,7 @@
 namespace App\Certificates;
 
 /**
- * A pasted or uploaded list of participants for Organisatie → Extern attest: one person per
+ * A pasted or uploaded list of participants for Activiteiten → Extern attest: one person per
  * line, name and e-mail address separated by ";" or ",", in either order. An Excel export
  * (byte order mark, header line, CRLF) works as is.
  */
