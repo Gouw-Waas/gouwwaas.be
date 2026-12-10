@@ -37,7 +37,9 @@ if ($branch === '') {
 }
 
 step("Branch {$branch}");
-run('git fetch origin '.escapeshellarg($branch));
+if (exitCode('git fetch origin '.escapeshellarg($branch)) !== 0) {
+    fail("origin has no branch {$branch}: push it first, or check the name.");
+}
 releaseWorktree($branch);
 
 if (output('git branch --show-current') !== $branch) {
