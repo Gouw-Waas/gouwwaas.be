@@ -20,7 +20,7 @@
 
         @if ($account ?? false)
             <div class="sidenav-account">
-                @auth
+                @if (auth()->check())
                     <ul class="sidenav-links">
                         <li>
                             <a href="{{ route('profiel') }}" @class(['sidenav-link', 'sidenav-profile', 'active' => request()->routeIs('profiel')])>
@@ -39,9 +39,15 @@
                         @csrf
                         <button type="submit" class="button button-ghost button-small">Uitloggen</button>
                     </form>
+                @elseif (\App\Auth\MemberSession::isGuest(session()->driver()))
+                    <p class="sidenav-guest">@include('layouts._guest-label')</p>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="button button-ghost button-small">Uitloggen</button>
+                    </form>
                 @else
                     <a href="{{ route('login') }}" class="button button-small">Inloggen</a>
-                @endauth
+                @endif
             </div>
         @endif
     </div>

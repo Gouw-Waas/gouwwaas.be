@@ -1,0 +1,1 @@
+{{-- "Jan (Gast)" for a Groepsadmin member without a team account, "Gast" without a name. Single line: no stray whitespace. --}}@php($guestFirstName = \Illuminate\Support\Str::before(trim(\App\Auth\MemberSession::name(session()->driver()) ?? ''), ' '))@if ($guestFirstName !== ''){{ $guestFirstName }} (Gast)@else{{ 'Gast' }}@endif

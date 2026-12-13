@@ -28,9 +28,9 @@ class ScoutsLoginTest extends TestCase
     }
 
     /** @param list<MemberFunction>|MemberDirectoryUnavailable $functions */
-    private function fakeKeycloak(array|MemberDirectoryUnavailable $functions, string $name = 'Sam Scout'): void
+    private function fakeKeycloak(array|MemberDirectoryUnavailable $functions, string $name = 'Sam Scout', ?string $email = 'sam@example.com'): void
     {
-        $member = (new SocialiteUser)->map(['name' => $name]);
+        $member = (new SocialiteUser)->map(['name' => $name, 'email' => $email]);
         $member->token = 'access-token';
         $provider = Mockery::mock();
         $provider->shouldReceive('user')->andReturn($member);
@@ -117,16 +117,66 @@ class ScoutsLoginTest extends TestCase
         $this->assertAuthenticatedAs($a);
     }
 
-    public function test_member_without_matching_functions_is_refused(): void
+    public function test_member_without_matching_functions_becomes_a_guest(): void
     {
         $this->teamAccount('Account A');
-        $this->fakeKeycloak([new MemberFunction('X9999Z', 'LID')]);
+        $this->fakeKeycloak([new MemberFunction('X9999Z', 'LID')], 'Sam Scout', 'sam@example.com');
 
-        $this->followingRedirects()
-            ->get('/login/scouts/callback')
-            ->assertSee('Je hebt geen functie in de gouw of een district die toegang geeft tot deze website.');
+        $this->get('/login/scouts/callback')->assertRedirect(route('home'));
 
         $this->assertGuest();
+        $this->assertTrue(MemberSession::isGuest(session()->driver()));
+        $this->assertSame('Sam Scout', MemberSession::name(session()->driver()));
+        $this->assertSame('sam@example.com', MemberSession::email(session()->driver()));
+    }
+
+    public function test_a_guest_is_sent_home_even_when_an_admin_page_was_intended(): void
+    {
+        $this->get('/activiteiten/nieuw')->assertRedirect('/login');
+        $this->fakeKeycloak([new MemberFunction('X9999Z', 'LID')]);
+
+        $this->get('/login/scouts/callback')->assertRedirect(route('home'));
+        $this->assertNull(session('url.intended'));
+    }
+
+    public function test_a_logged_in_team_member_who_lost_their_function_becomes_a_guest(): void
+    {
+        $a = $this->teamAccount('Account A');
+        $this->fakeKeycloak([new MemberFunction('O3000P', 'GROEPSLEIDER')]);
+        $this->get('/login/scouts/callback');
+        $this->assertAuthenticatedAs($a);
+
+        $a->functionLinks()->delete();
+        $this->get('/login/scouts/callback')->assertRedirect(route('home'));
+
+        $this->assertGuest();
+        $this->assertTrue(MemberSession::isGuest(session()->driver()));
+    }
+
+    public function test_a_guest_who_now_matches_a_team_is_logged_in_as_it(): void
+    {
+        $this->fakeKeycloak([new MemberFunction('O3000P', 'GROEPSLEIDER')]);
+        $this->get('/login/scouts/callback');
+        $this->assertTrue(MemberSession::isGuest(session()->driver()));
+
+        $a = $this->teamAccount('Account A');
+        $this->get('/login/scouts/callback');
+
+        $this->assertAuthenticatedAs($a);
+        $this->assertFalse(MemberSession::isGuest(session()->driver()));
+    }
+
+    public function test_a_logged_in_password_admin_without_matching_functions_keeps_their_account(): void
+    {
+        $admin = User::factory()->local()->create();
+        $this->fakeKeycloak([new MemberFunction('X9999Z', 'LID')]);
+
+        $this->actingAs($admin)->get('/login/scouts/callback')
+            ->assertRedirect(route('home'))
+            ->assertSessionHas('status');
+
+        $this->assertAuthenticatedAs($admin);
+        $this->assertFalse(MemberSession::isMember(session()->driver()));
     }
 
     public function test_member_api_failure_refuses_login(): void
@@ -228,7 +278,7 @@ class ScoutsLoginTest extends TestCase
         $this->get('/login/scouts/callback');
         $this->assertAuthenticatedAs($a);
 
-        $a->functionLinks()->delete();
+        $this->fakeKeycloak(new MemberDirectoryUnavailable('down'));
         $this->get('/login/scouts/callback')->assertRedirect('/login');
 
         $this->assertGuest();

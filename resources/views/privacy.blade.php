@@ -97,8 +97,10 @@
 
                 <h3>Als je inlogt via de Groepsadmin</h3>
                 <p>
-                    Medewerkers loggen in via de Groepsadmin van Scouts en Gidsen Vlaanderen. We vragen daarbij je naam en welke
-                    functies je hebt, om te bepalen met welk team-account je mag werken. Van jou bewaren we niets buiten je sessie:
+                    Medewerkers loggen in via de Groepsadmin van Scouts en Gidsen Vlaanderen. We vragen daarbij je naam, je e-mailadres
+                    en welke functies je hebt, om te bepalen met welk team-account je mag werken. Geeft geen van je functies toegang,
+                    dan ben je ingelogd als gast: je ziet de website zoals iedereen. Je naam en e-mailadres vullen we alvast in op het
+                    inschrijvingsformulier van een activiteit; je kan ze daar zelf aanpassen. Van jou bewaren we niets buiten je sessie:
                     die gegevens staan alleen tijdelijk in je sessie en verdwijnen als je uitlogt of de sessie verloopt. Je wachtwoord
                     zien we nooit, dat blijft bij Scouts en Gidsen Vlaanderen.
                 </p>

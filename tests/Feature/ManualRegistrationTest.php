@@ -204,4 +204,16 @@ class ManualRegistrationTest extends TestCase
         $this->assertDatabaseCount('registrations', 0);
         Mail::assertSent(RegistrationCancelled::class, fn (RegistrationCancelled $mail) => $mail->refundedCents === 0);
     }
+
+    public function test_the_manual_form_is_never_prefilled(): void
+    {
+        $activity = $this->paidActivity();
+        $organiser = $activity->user;
+
+        $this->actingAs($organiser)
+            ->withSession(['member' => ['name' => 'Sam Scout', 'email' => 'sam@example.com', 'accounts' => [$organiser->id], 'checked_at' => now()->timestamp]])
+            ->get("/activiteiten/{$activity->slug}/inschrijvingen/nieuw")->assertOk()
+            ->assertDontSee('value="Sam Scout"', false)
+            ->assertDontSee('value="sam@example.com"', false);
+    }
 }

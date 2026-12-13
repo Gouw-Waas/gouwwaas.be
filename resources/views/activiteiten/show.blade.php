@@ -83,7 +83,7 @@
 
                         <div class="field">
                             <label for="reg-name">Naam <span class="required" aria-hidden="true">*</span></label>
-                            <input id="reg-name" type="text" name="name" value="{{ old('name') }}" required maxlength="255" autocomplete="name" @error('name') aria-invalid="true" aria-describedby="reg-name-error" @enderror>
+                            <input id="reg-name" type="text" name="name" value="{{ old('name', \App\Auth\MemberSession::name(session()->driver())) }}" required maxlength="255" autocomplete="name" @error('name') aria-invalid="true" aria-describedby="reg-name-error" @enderror>
                             @error('name')
                                 <p class="error" id="reg-name-error">{{ $message }}</p>
                             @enderror
@@ -91,7 +91,7 @@
 
                         <div class="field">
                             <label for="reg-email">E-mailadres <span class="required" aria-hidden="true">*</span></label>
-                            <input id="reg-email" type="email" name="email" value="{{ old('email') }}" required maxlength="255" autocomplete="email" @error('email') aria-invalid="true" aria-describedby="reg-email-error" @enderror>
+                            <input id="reg-email" type="email" name="email" value="{{ old('email', \App\Auth\MemberSession::email(session()->driver())) }}" required maxlength="255" autocomplete="email" @error('email') aria-invalid="true" aria-describedby="reg-email-error" @enderror>
                             @error('email')
                                 <p class="error" id="reg-email-error">{{ $message }}</p>
                             @enderror
