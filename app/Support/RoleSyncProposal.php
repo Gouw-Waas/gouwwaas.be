@@ -29,6 +29,14 @@ class RoleSyncProposal
     public static function build(Collection $roles, array $staff, array $fetchedGroups): array
     {
         $fetched = array_map('strtoupper', $fetchedGroups);
+        // A group nobody came back for was not visible to the token (or not covered by the
+        // filter): proposing to empty its entries would be a guess.
+        $seen = [];
+        foreach ($staff as $person) {
+            foreach ($person->functions as $function) {
+                $seen[strtoupper($function->group)] = true;
+            }
+        }
         $entries = [];
         $skipped = [];
 
@@ -38,6 +46,7 @@ class RoleSyncProposal
                 $team === null => 'niet gekoppeld',
                 ! $team->isTeam() => 'gekoppeld aan een gebruiker',
                 ! in_array(strtoupper((string) $team->group_number), $fetched, true) => 'groep niet opgehaald',
+                ! isset($seen[strtoupper((string) $team->group_number)]) => 'niemand gevonden in deze groep',
                 default => null,
             };
 

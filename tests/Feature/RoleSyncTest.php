@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Auth\MemberDirectory;
 use App\Auth\MemberDirectoryUnavailable;
 use App\Auth\MemberFunction;
 use App\Auth\StaffDirectory;
@@ -232,14 +233,25 @@ class RoleSyncTest extends TestCase
         $this->assertAuthenticatedAs($this->admin);
     }
 
-    public function test_flag_without_admin_member_session_is_forbidden(): void
+    public function test_flag_without_admin_member_session_is_treated_as_a_login(): void
     {
         $this->fakeStaff([$this->dc('Jan', 'Peeters')]);
         $this->fakeKeycloakReturn();
+        $this->app->bind(MemberDirectory::class, fn () => new class implements MemberDirectory
+        {
+            public function functionsFor(string $accessToken): array
+            {
+                return [];
+            }
+        });
         $this->actingAs(User::factory()->create(['kind' => User::KIND_LOCAL, 'is_admin' => true]));
 
-        $this->withSession(['wie_is_wie_sync' => 'Sam Scout'])->get('/login/scouts/callback')->assertForbidden();
+        $this->withSession(['wie_is_wie_sync' => 'Sam Scout'])
+            ->get('/login/scouts/callback')
+            ->assertRedirect(route('home'))
+            ->assertSessionHas('status', 'Je hebt geen functie in de gouw of een district die toegang geeft tot deze website.');
         $this->assertCount(0, $this->staffCalls);
+        $this->assertNull(session(RoleSyncController::PROPOSAL));
     }
 
     public function test_review_without_proposal_redirects(): void
@@ -322,5 +334,38 @@ class RoleSyncTest extends TestCase
             ->withSession([RoleSyncController::PROPOSAL => ['entries' => [], 'skipped' => []]])
             ->post('/wie-is-wie/groepsadmin')
             ->assertForbidden();
+    }
+
+    public function test_a_leftover_flag_does_not_hijack_a_normal_login(): void
+    {
+        $this->fakeStaff([$this->dc('Jan', 'Peeters')]);
+        $this->fakeKeycloakReturn();
+        $this->app->bind(MemberDirectory::class, fn () => new class implements MemberDirectory
+        {
+            public function functionsFor(string $accessToken): array
+            {
+                return [new MemberFunction('O3000P', 'Gouwcommissaris')];
+            }
+        });
+
+        // Logged out (e.g. by the stale-access refresh) with the flag of an abandoned round trip.
+        $this->withSession(['wie_is_wie_sync' => 'Sam Scout'])
+            ->get('/login/scouts/callback')
+            ->assertRedirect(route('home'));
+
+        $this->assertAuthenticatedAs($this->admin);
+        $this->assertCount(0, $this->staffCalls);
+        $this->assertNull(session('wie_is_wie_sync'));
+    }
+
+    public function test_starting_a_normal_login_drops_a_leftover_flag(): void
+    {
+        $provider = Mockery::mock();
+        $provider->shouldReceive('redirect')->andReturn(new RedirectResponse('https://keycloak.test/auth'));
+        Socialite::shouldReceive('driver')->with('keycloak')->andReturn($provider);
+
+        $this->withSession(['wie_is_wie_sync' => 'Sam Scout'])->get('/login/scouts');
+
+        $this->assertNull(session('wie_is_wie_sync'));
     }
 }

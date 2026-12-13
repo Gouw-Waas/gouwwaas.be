@@ -132,4 +132,14 @@ class RoleSyncProposalTest extends TestCase
             ['title' => 'Zonder groep', 'reason' => 'groep niet opgehaald'],
         ], $proposal['skipped']);
     }
+
+    public function test_a_group_that_came_back_empty_is_skipped_not_emptied(): void
+    {
+        $this->role('District Zuid', $this->team('DC Zuid', 'O3200D', 'Districtscommissaris'), ['Mia Maes']);
+
+        $proposal = $this->build([$this->staffer('Jan', 'Peeters', 'O3100D', 'Districtscommissaris')]);
+
+        $this->assertSame([], $proposal['entries']);
+        $this->assertSame([['title' => 'District Zuid', 'reason' => 'niemand gevonden in deze groep']], $proposal['skipped']);
+    }
 }

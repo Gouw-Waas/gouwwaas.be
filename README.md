@@ -298,8 +298,8 @@ round trip for their token, reads every member of the organisation and district 
 `App\Auth\GroepsadminStaffDirectory`) and proposes, for every function linked to a
 **team**, the people holding one of that team's function names in its group
 (`App\Support\RoleSyncProposal`). People are matched by name; photo, totem and title of
-who stays are kept. Functions linked to a gebruiker, not linked, or to a team of another
-group are skipped. The admin unticks what is wrong and applies. The token is never stored
+who stays are kept. Functions linked to a gebruiker, not linked, to a team of another
+group, or to a group nobody came back for are skipped (never emptied). The admin unticks what is wrong and applies. The token is never stored
 (only the proposal, in the session), and any failed call changes nothing.
 
 **Automatic archiving.** Activities are archived automatically `archive_after_months`

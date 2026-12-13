@@ -158,4 +158,28 @@ class StaffDirectoryTest extends TestCase
         $this->assertInstanceOf(GroepsadminStaffDirectory::class, app(StaffDirectory::class));
         $this->assertSame([], app(StaffDirectory::class)->staff('t', ['O3000P']));
     }
+
+    public function test_overlapping_pages_that_miss_members_fail(): void
+    {
+        Http::fake([
+            self::BASE.'/ledenlijst/filter/stateless?offset=0' => Http::response($this->page(['a', 'b'], 0, 3)),
+            self::BASE.'/ledenlijst/filter/stateless?offset=2' => Http::response($this->page(['b'], 2, 3)),
+            self::BASE.'/lid/*' => Http::response($this->lid('a', 'Jan', 'Peeters')),
+        ]);
+
+        $this->expectException(MemberDirectoryUnavailable::class);
+        $this->staff();
+    }
+
+    public function test_a_page_at_another_offset_fails(): void
+    {
+        Http::fake([
+            self::BASE.'/ledenlijst/filter/stateless?offset=0' => Http::response($this->page(['a'], 0, 2)),
+            self::BASE.'/ledenlijst/filter/stateless?offset=1' => Http::response($this->page(['b'], 0, 2)),
+            self::BASE.'/lid/*' => Http::response($this->lid('a', 'Jan', 'Peeters')),
+        ]);
+
+        $this->expectException(MemberDirectoryUnavailable::class);
+        $this->staff();
+    }
 }

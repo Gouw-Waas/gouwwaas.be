@@ -81,6 +81,10 @@ class GroepsadminStaffDirectory implements StaffDirectory
                 throw new MemberDirectoryUnavailable('The member list is unreadable.');
             }
 
+            if (($page['offset'] ?? count($ids)) !== count($ids)) {
+                throw new MemberDirectoryUnavailable('The member list answered for another offset.');
+            }
+
             foreach ($page['leden'] as $lid) {
                 if (! is_array($lid) || ! is_string($lid['id'] ?? null) || $lid['id'] === '') {
                     throw new MemberDirectoryUnavailable('A member in the list has no id.');
@@ -93,7 +97,13 @@ class GroepsadminStaffDirectory implements StaffDirectory
             }
         } while (count($ids) < $page['totaal']);
 
-        return array_values(array_unique($ids));
+        // Without a sort order pages may overlap; then someone else was never listed.
+        $unique = array_values(array_unique($ids));
+        if (count($unique) < $page['totaal']) {
+            throw new MemberDirectoryUnavailable('The member list repeated members and missed others.');
+        }
+
+        return $unique;
     }
 
     private function member(mixed $response): StaffMember

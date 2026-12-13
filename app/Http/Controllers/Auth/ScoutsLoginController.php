@@ -23,15 +23,20 @@ class ScoutsLoginController extends Controller
 {
     private const FAILED = 'Inloggen via de Groepsadmin is niet gelukt. Probeer het opnieuw.';
 
-    public function redirect(): SymfonyRedirect
+    public function redirect(Request $request): SymfonyRedirect
     {
+        // A login is not a sync: drop the flag of an abandoned "Bijwerken vanuit Groepsadmin".
+        $request->session()->forget(RoleSyncController::FLAG);
+
         return Socialite::driver('keycloak')->redirect();
     }
 
     public function callback(Request $request, MemberDirectory $directory, MemberAccess $access): RedirectResponse
     {
+        // Only an admin member who is still logged in can be finishing a sync; anyone else is
+        // logging in, whatever flag an abandoned round trip left behind.
         $sync = $request->session()->pull(RoleSyncController::FLAG);
-        if (is_string($sync)) {
+        if (is_string($sync) && RoleSyncController::allowed($request)) {
             return $this->syncCallback($request, $sync);
         }
 
