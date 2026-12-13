@@ -49,7 +49,10 @@ class RoleSyncProposalTest extends TestCase
         return new StaffMember($first, $last, [new MemberFunction($group, $function)]);
     }
 
-    /** @param list<StaffMember> $staff */
+    /**
+     * @param  list<StaffMember>  $staff
+     * @return array{entries: list<array<string, mixed>>, skipped: list<array{title: string, reason: string}>}
+     */
     private function build(array $staff): array
     {
         $roles = Role::with(['members', 'user.functionLinks'])->orderBy('position')->orderBy('id')->get();

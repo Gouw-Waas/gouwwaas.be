@@ -6,7 +6,6 @@ use App\Auth\MemberFunctions;
 use App\Auth\StaffMember;
 use App\Models\AccountFunction;
 use App\Models\Role;
-use App\Models\RoleMember;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
@@ -42,8 +41,8 @@ class RoleSyncProposal
                 default => null,
             };
 
-            if ($reason !== null || ! $team instanceof User) {
-                $skipped[] = ['title' => $role->title, 'reason' => (string) $reason];
+            if ($team === null || $reason !== null) {
+                $skipped[] = ['title' => $role->title, 'reason' => $reason];
 
                 continue;
             }

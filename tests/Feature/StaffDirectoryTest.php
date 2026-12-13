@@ -36,7 +36,10 @@ class StaffDirectoryTest extends TestCase
         return json_decode($json, true);
     }
 
-    /** @param list<string> $ids */
+    /**
+     * @param  list<string>  $ids
+     * @return array<string, mixed>
+     */
     private function page(array $ids, int $offset, int $total): array
     {
         return ['leden' => array_map(fn ($id) => ['id' => $id, 'waarden' => ['x' => 'DC, GRL']], $ids), 'aantal' => count($ids), 'offset' => $offset, 'totaal' => $total];

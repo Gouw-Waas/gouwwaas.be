@@ -110,8 +110,9 @@ The user picked A.
    - An entry whose team's `group_number` is empty or is not one of the fetched codes (the
      organisation's or a district's) is skipped too, reason "groep niet opgehaald": nobody could
      match, so it would otherwise propose removing everyone. *My call.*
-5. **Review page.** Rendered straight from the callback request (no redirect, so nothing has to be
-   stored between fetch and display). Per entry, only those with changes, in page order:
+5. **Review page.** *Changed while planning:* the callback stores the proposal (names, role ids,
+   member ids; never the token) in the session and redirects to `/wie-is-wie/groepsadmin/voorstel`,
+   because a refresh of the callback URL would otherwise log the admin out. Per entry, only those with changes, in page order:
    ```
    District Noord                                   (team: DC Noord)
      [x] + Jan Peeters
@@ -124,15 +125,12 @@ The user picked A.
    Additions and removals are **both ticked by default** (my call: the list is complete now, so
    the old reason for leaving removals unticked is gone). Unchanged entries collapse to a line.
    If nothing changes at all, say so and offer only "Terug".
-6. **Apply.** `POST /wie-is-wie/groepsadmin` with the ticked items: additions as
-   `role_id + first_name + last_name`, removals as `role_member_id`. Admin + member session again.
+6. **Apply.** `POST /wie-is-wie/groepsadmin` with the ticked items as keys into the stored
+   proposal (`role_id:index` for additions, member ids for removals); anything not in it is ignored. Admin + member session again.
    The server checks every `role_id` is a team-linked entry and every `role_member_id` belongs to the
    given role, then in one transaction: deletes removed members (through the model, so photos go),
    appends added members at the end of the entry's order. It does not re-fetch. Redirect to
    /wie-is-wie with "X personen toegevoegd, Y verwijderd".
-
-The additions travel through the form, so an admin could edit them by hand; that is acceptable:
-an admin can already edit every entry.
 
 ## Where things live (builder's call, suggested)
 

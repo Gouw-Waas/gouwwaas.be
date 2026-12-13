@@ -84,7 +84,10 @@ class RoleSyncController extends Controller
             return redirect()->route('wie-is-wie')->with('status', self::NO_PROPOSAL);
         }
 
-        $changes = collect($proposal['entries'])->contains(fn (array $entry) => $entry['add'] !== [] || $entry['remove'] !== []);
+        $changes = false;
+        foreach ($proposal['entries'] ?? [] as $entry) {
+            $changes = $changes || ($entry['add'] ?? []) !== [] || ($entry['remove'] ?? []) !== [];
+        }
 
         return view('wie-is-wie.sync', ['proposal' => $proposal, 'changes' => $changes]);
     }

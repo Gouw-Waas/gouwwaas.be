@@ -6,6 +6,7 @@ use App\Auth\MemberDirectoryUnavailable;
 use App\Auth\MemberFunction;
 use App\Auth\StaffDirectory;
 use App\Auth\StaffMember;
+use App\Http\Controllers\RoleSyncController;
 use App\Models\District;
 use App\Models\Organisation;
 use App\Models\Role;
@@ -264,7 +265,7 @@ class RoleSyncTest extends TestCase
         $this->assertSame(['Bever', 'DC', 1], [$members[0]->totem, $members[0]->title, $members[0]->position]);
         $this->assertSame([null, null, null, 2], [$members[1]->totem, $members[1]->title, $members[1]->photo_path, $members[1]->position]);
         Storage::disk('public')->assertMissing('wie-is-wie/an.png');
-        $this->assertNull(session(\App\Http\Controllers\RoleSyncController::PROPOSAL));
+        $this->assertNull(session(RoleSyncController::PROPOSAL));
     }
 
     public function test_unticked_items_are_left_alone(): void
@@ -318,7 +319,7 @@ class RoleSyncTest extends TestCase
     public function test_apply_forbidden_without_member_session(): void
     {
         $this->actingAs($this->admin)
-            ->withSession([\App\Http\Controllers\RoleSyncController::PROPOSAL => ['entries' => [], 'skipped' => []]])
+            ->withSession([RoleSyncController::PROPOSAL => ['entries' => [], 'skipped' => []]])
             ->post('/wie-is-wie/groepsadmin')
             ->assertForbidden();
     }
