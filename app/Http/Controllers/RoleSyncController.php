@@ -8,10 +8,12 @@ use App\Auth\StaffDirectory;
 use App\Models\District;
 use App\Models\Organisation;
 use App\Models\Role;
+use App\Models\RoleMember;
 use App\Support\RoleSyncProposal;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
@@ -85,5 +87,52 @@ class RoleSyncController extends Controller
         $changes = collect($proposal['entries'])->contains(fn (array $entry) => $entry['add'] !== [] || $entry['remove'] !== []);
 
         return view('wie-is-wie.sync', ['proposal' => $proposal, 'changes' => $changes]);
+    }
+
+    /**
+     * Applies the ticked items, but only those that are in the stored proposal: the form only
+     * says which. Someone moved or a function unlinked since the fetch is left alone.
+     */
+    public function apply(Request $request): RedirectResponse
+    {
+        abort_unless(self::allowed($request), 403);
+
+        $proposal = $request->session()->pull(self::PROPOSAL);
+        if (! is_array($proposal)) {
+            return redirect()->route('wie-is-wie')->with('status', self::NO_PROPOSAL);
+        }
+
+        $ticked = fn (string $field) => array_flip(array_map('strval', array_filter((array) $request->input($field, []), fn ($value) => is_string($value) || is_int($value))));
+        $add = $ticked('add');
+        $remove = $ticked('remove');
+        $added = 0;
+        $removed = 0;
+
+        DB::transaction(function () use ($proposal, $add, $remove, &$added, &$removed) {
+            foreach ($proposal['entries'] as $entry) {
+                $role = Role::with('user')->find($entry['role_id']);
+                if (! $role || ! $role->user?->isTeam()) {
+                    continue;
+                }
+
+                foreach ($entry['remove'] as $person) {
+                    $member = isset($remove[(string) $person['id']]) ? RoleMember::find($person['id']) : null;
+                    if ($member && $member->role_id === $role->id) {
+                        $member->delete(); // through the model, so the photo goes too
+                        $removed++;
+                    }
+                }
+
+                $position = (int) $role->members()->max('position');
+                foreach ($entry['add'] as $index => $person) {
+                    if (isset($add[$entry['role_id'].':'.$index])) {
+                        $role->members()->create([...$person, 'position' => ++$position]);
+                        $added++;
+                    }
+                }
+            }
+        });
+
+        return redirect()->route('wie-is-wie')->with('status', "{$added} personen toegevoegd, {$removed} verwijderd.");
     }
 }

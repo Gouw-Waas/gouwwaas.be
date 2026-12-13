@@ -249,4 +249,77 @@ class RoleSyncTest extends TestCase
             ->assertRedirect(route('wie-is-wie'))
             ->assertSessionHas('status', 'Er is geen voorstel meer; klik opnieuw op Bijwerken vanuit Groepsadmin.');
     }
+
+    public function test_apply_adds_at_the_end_and_removes_with_photo(): void
+    {
+        $this->fetchProposal();
+        $an = $this->role->members()->where('first_name', 'An')->firstOrFail();
+
+        $this->post('/wie-is-wie/groepsadmin', ['add' => [$this->role->id.':0'], 'remove' => [$an->id]])
+            ->assertRedirect(route('wie-is-wie'))
+            ->assertSessionHas('status', '1 personen toegevoegd, 1 verwijderd.');
+
+        $members = $this->role->members()->get();
+        $this->assertSame(['Piet Peeters', 'Jan Peeters'], $members->map->fullName()->all());
+        $this->assertSame(['Bever', 'DC', 1], [$members[0]->totem, $members[0]->title, $members[0]->position]);
+        $this->assertSame([null, null, null, 2], [$members[1]->totem, $members[1]->title, $members[1]->photo_path, $members[1]->position]);
+        Storage::disk('public')->assertMissing('wie-is-wie/an.png');
+        $this->assertNull(session(\App\Http\Controllers\RoleSyncController::PROPOSAL));
+    }
+
+    public function test_unticked_items_are_left_alone(): void
+    {
+        $this->fetchProposal();
+
+        $this->post('/wie-is-wie/groepsadmin', ['add' => [$this->role->id.':0']])
+            ->assertSessionHas('status', '1 personen toegevoegd, 0 verwijderd.');
+
+        $this->assertSame(['An Janssens', 'Piet Peeters', 'Jan Peeters'], $this->role->members()->get()->map->fullName()->all());
+    }
+
+    public function test_ids_outside_the_proposal_are_ignored(): void
+    {
+        $other = Role::create(['category' => Role::ADJUNCT, 'key' => 'jin', 'title' => 'Jin', 'position' => 1]);
+        $stranger = $other->members()->create(['first_name' => 'Mia', 'last_name' => 'Maes', 'position' => 0]);
+        $piet = $this->role->members()->where('first_name', 'Piet')->value('id');
+        $this->fetchProposal();
+
+        $this->post('/wie-is-wie/groepsadmin', ['add' => ['999:0', $this->role->id.':5', 'junk'], 'remove' => [$stranger->id, $piet, 'x']])
+            ->assertSessionHas('status', '0 personen toegevoegd, 0 verwijderd.');
+
+        $this->assertModelExists($stranger);
+        $this->assertSame(2, $this->role->members()->count());
+        $this->assertSame(3, RoleMember::count());
+    }
+
+    public function test_a_member_moved_to_another_role_meanwhile_is_not_removed(): void
+    {
+        $this->fetchProposal();
+        $an = $this->role->members()->where('first_name', 'An')->firstOrFail();
+        $other = Role::create(['category' => Role::ADJUNCT, 'key' => 'jin', 'title' => 'Jin', 'position' => 1]);
+        $an->forceFill(['role_id' => $other->id])->save();
+
+        $this->post('/wie-is-wie/groepsadmin', ['remove' => [$an->id]])
+            ->assertSessionHas('status', '0 personen toegevoegd, 0 verwijderd.');
+        $this->assertModelExists($an);
+    }
+
+    public function test_apply_twice_does_nothing_the_second_time(): void
+    {
+        $this->fetchProposal();
+        $this->post('/wie-is-wie/groepsadmin', ['add' => [$this->role->id.':0']]);
+
+        $this->post('/wie-is-wie/groepsadmin', ['add' => [$this->role->id.':0']])
+            ->assertRedirect(route('wie-is-wie'))
+            ->assertSessionHas('status', 'Er is geen voorstel meer; klik opnieuw op Bijwerken vanuit Groepsadmin.');
+        $this->assertSame(1, $this->role->members()->where('first_name', 'Jan')->count());
+    }
+
+    public function test_apply_forbidden_without_member_session(): void
+    {
+        $this->actingAs($this->admin)
+            ->withSession([\App\Http\Controllers\RoleSyncController::PROPOSAL => ['entries' => [], 'skipped' => []]])
+            ->post('/wie-is-wie/groepsadmin')
+            ->assertForbidden();
+    }
 }
