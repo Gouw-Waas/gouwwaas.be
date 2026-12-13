@@ -7,6 +7,9 @@
         <div class="container">
             <h1>Wie is wie</h1>
             <p class="lead">Deze mensen vind je regelmatig terug in gouwhuis Karree.</p>
+            @if ($canSync)
+                <a href="{{ route('wie-is-wie.sync') }}" class="button">Bijwerken vanuit Groepsadmin</a>
+            @endif
         </div>
     </section>
 

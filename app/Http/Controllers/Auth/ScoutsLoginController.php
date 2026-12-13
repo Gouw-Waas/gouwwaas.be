@@ -6,7 +6,9 @@ use App\Auth\MemberAccess;
 use App\Auth\MemberDirectory;
 use App\Auth\MemberDirectoryUnavailable;
 use App\Auth\MemberSession;
+use App\Auth\StaffDirectory;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\RoleSyncController;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,6 +30,11 @@ class ScoutsLoginController extends Controller
 
     public function callback(Request $request, MemberDirectory $directory, MemberAccess $access): RedirectResponse
     {
+        $sync = $request->session()->pull(RoleSyncController::FLAG);
+        if (is_string($sync)) {
+            return $this->syncCallback($request, $sync);
+        }
+
         if ($request->query('error')) {
             return $this->refuse($request, self::FAILED);
         }
@@ -80,6 +87,35 @@ class ScoutsLoginController extends Controller
         Auth::login($account);
 
         return redirect()->intended(route('home'));
+    }
+
+    /**
+     * The round trip of "Bijwerken vanuit Groepsadmin": the admin stays logged in whatever
+     * happens, so a cancel or a spent state never goes through refuse().
+     */
+    private function syncCallback(Request $request, string $startedBy): RedirectResponse
+    {
+        $failed = redirect()->route('wie-is-wie')->with('status', RoleSyncController::FAILED);
+
+        if ($request->query('error')) {
+            return $failed;
+        }
+
+        try {
+            $member = Socialite::driver('keycloak')->user();
+        } catch (InvalidStateException) {
+            return $failed;
+        } catch (Throwable $e) {
+            report($e);
+
+            return $failed;
+        }
+
+        if (! $member instanceof SocialiteUser) {
+            return $failed;
+        }
+
+        return app(RoleSyncController::class)->callback($request, $member, $startedBy, app(StaffDirectory::class));
     }
 
     /**
