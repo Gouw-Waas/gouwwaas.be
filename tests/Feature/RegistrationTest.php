@@ -186,7 +186,10 @@ class RegistrationTest extends TestCase
         $this->assertModelExists($registration);
     }
 
-    /** @param list<int> $accounts */
+    /**
+     * @param  list<int>  $accounts
+     * @return array<string, array<string, mixed>>
+     */
     private function memberSession(?string $email = 'sam@example.com', array $accounts = []): array
     {
         return ['member' => ['name' => 'Sam Scout', 'email' => $email, 'accounts' => $accounts, 'checked_at' => now()->timestamp]];
