@@ -37,7 +37,7 @@ $env = [
 
     'SESSION_DRIVER' => 'database',
     'SESSION_LIFETIME' => '120',
-    'SESSION_ENCRYPT' => 'false',
+    'SESSION_ENCRYPT' => 'true',
     'SESSION_SECURE_COOKIE' => 'true',
     'CACHE_STORE' => 'database',
     'QUEUE_CONNECTION' => 'database',
