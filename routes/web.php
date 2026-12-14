@@ -20,6 +20,7 @@ use App\Http\Controllers\ParticipantMailController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\RoleSyncController;
 use App\Http\Controllers\ScoutGroupController;
 use App\Models\PageBlock;
 use App\Models\ScoutGroup;
@@ -143,6 +144,11 @@ Route::middleware('auth')->group(function () {
     });
 
     // Also for the account linked to a function and for a district's team (RolePolicy).
+    // Bijwerken vanuit Groepsadmin: admins logged in through the Groepsadmin (checked in the controller).
+    Route::get('/wie-is-wie/groepsadmin', [RoleSyncController::class, 'start'])->name('wie-is-wie.sync');
+    Route::get('/wie-is-wie/groepsadmin/voorstel', [RoleSyncController::class, 'review'])->name('wie-is-wie.sync.review');
+    Route::post('/wie-is-wie/groepsadmin/voorstel', [RoleSyncController::class, 'fetch'])->name('wie-is-wie.sync.fetch');
+    Route::post('/wie-is-wie/groepsadmin', [RoleSyncController::class, 'apply'])->name('wie-is-wie.sync.apply');
     Route::get('/wie-is-wie/{role}/bewerken', [RoleController::class, 'edit'])->name('wie-is-wie.edit');
     Route::put('/wie-is-wie/{role}', [RoleController::class, 'update'])->name('wie-is-wie.update');
 
