@@ -3,6 +3,8 @@
 @section('title', 'Bijwerken vanuit Groepsadmin')
 
 @section('content')
+    @php($unchanged = collect($proposal['entries'])->filter(fn ($entry) => $entry['add'] === [] && $entry['remove'] === [])->pluck('title'))
+
     <section class="page-header">
         <div class="container">
             <h1>Bijwerken vanuit Groepsadmin</h1>
@@ -12,31 +14,29 @@
         </div>
     </section>
 
-    <section class="container section">
+    <section class="container section sync-proposal">
         @if (! $changes)
             <p>Alles is al up-to-date.</p>
         @else
-            <form method="POST" action="{{ route('wie-is-wie.sync.apply') }}" class="sync-proposal">
+            <form method="POST" action="{{ route('wie-is-wie.sync.apply') }}" class="sync-form">
                 @csrf
                 <input type="hidden" name="proposal" value="{{ $sealed }}">
-                @foreach ($proposal['entries'] as $entry)
-                    @if ($entry['add'] === [] && $entry['remove'] === [])
-                        <p><strong>{{ $entry['title'] }}</strong>: geen wijzigingen</p>
-                        @continue
-                    @endif
 
-                    <fieldset>
-                        <legend><strong>{{ $entry['title'] }}</strong> (team: {{ $entry['team'] }})</legend>
+                @foreach ($proposal['entries'] as $entry)
+                    @continue($entry['add'] === [] && $entry['remove'] === [])
+
+                    <fieldset class="card sync-entry">
+                        <legend class="sync-entry-title">{{ $entry['title'] }} <span class="sync-entry-team">team {{ $entry['team'] }}</span></legend>
                         @foreach ($entry['add'] as $index => $person)
-                            <label class="checkbox">
+                            <label class="checkbox sync-change sync-add">
                                 <input type="checkbox" name="add[]" value="{{ $entry['role_id'] }}:{{ $index }}" checked>
-                                + {{ $person['first_name'] }} {{ $person['last_name'] }}
+                                <span><span class="sync-sign" aria-hidden="true">+</span> {{ $person['first_name'] }} {{ $person['last_name'] }} <span class="visually-hidden">toevoegen</span></span>
                             </label>
                         @endforeach
                         @foreach ($entry['remove'] as $person)
-                            <label class="checkbox">
+                            <label class="checkbox sync-change sync-remove">
                                 <input type="checkbox" name="remove[]" value="{{ $person['id'] }}" checked>
-                                − {{ $person['name'] }}
+                                <span><span class="sync-sign" aria-hidden="true">−</span> {{ $person['name'] }} <span class="visually-hidden">verwijderen</span></span>
                             </label>
                         @endforeach
                     </fieldset>
@@ -49,13 +49,19 @@
             </form>
         @endif
 
+        @if ($unchanged->isNotEmpty() && $changes)
+            <p class="sync-note"><strong>Geen wijzigingen:</strong> {{ $unchanged->implode(', ') }}</p>
+        @endif
+
         @if ($proposal['skipped'] !== [])
-            <h2>Overgeslagen</h2>
-            <ul>
-                @foreach ($proposal['skipped'] as $skipped)
-                    <li>{{ $skipped['title'] }} ({{ $skipped['reason'] }})</li>
-                @endforeach
-            </ul>
+            <div class="sync-note">
+                <h2>Overgeslagen</h2>
+                <ul>
+                    @foreach ($proposal['skipped'] as $skipped)
+                        <li>{{ $skipped['title'] }} ({{ $skipped['reason'] }})</li>
+                    @endforeach
+                </ul>
+            </div>
         @endif
 
         @if (! $changes)
@@ -64,8 +70,8 @@
     </section>
 
     <script nonce="{{ $cspNonce ?? '' }}">
-        // This page is the answer to the Groepsadmin login callback. Give it an address of its
-        // own, so a reload leads back to wie-is-wie instead of reusing a spent login code.
+        // This page answers the fetch (a POST). Give it the review route's address, so a reload
+        // leads back to wie-is-wie instead of asking to send the form again.
         history.replaceState(null, '', @js(route('wie-is-wie.sync.review')));
     </script>
 @endsection

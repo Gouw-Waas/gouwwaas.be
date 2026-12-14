@@ -4,11 +4,15 @@
 
 @section('content')
     <section class="page-header">
-        <div class="container">
-            <h1>Wie is wie</h1>
-            <p class="lead">Deze mensen vind je regelmatig terug in gouwhuis Karree.</p>
+        <div class="container page-header-row">
+            <div>
+                <h1>Wie is wie</h1>
+                <p class="lead">Deze mensen vind je regelmatig terug in gouwhuis Karree.</p>
+            </div>
             @if ($canSync)
-                <a href="{{ route('wie-is-wie.sync') }}" class="button">Bijwerken vanuit Groepsadmin</a>
+                <div class="header-actions">
+                    <a href="{{ route('wie-is-wie.sync') }}" class="button">Bijwerken vanuit Groepsadmin</a>
+                </div>
             @endif
         </div>
     </section>
