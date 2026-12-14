@@ -44,6 +44,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+/* The hidden attribute always hides, even on elements with their own display (.button). */
+[hidden] { display: none !important; }
+
 html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
@@ -562,7 +565,6 @@ html:has(.sidenav[open]) { overflow: hidden; }
 
 /* "Bijwerken vanuit Groepsadmin" while the fetch runs (wie-is-wie/sync-loading). */
 .sync-busy { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-weight: 600; }
-.sync-busy[hidden] { display: none; }
 
 /* The proposal (wie-is-wie/sync): a card per function with changes. */
 .sync-proposal { display: grid; gap: 24px; }
