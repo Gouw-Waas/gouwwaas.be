@@ -91,6 +91,7 @@ class NavigationTest extends TestCase
     {
         $html = $this->get('/districten')->assertOk()
             ->assertSee('Andere manieren om in te loggen')
+            ->assertSee('Naar inlogscherm')
             ->getContent();
 
         $this->assertStringContainsString('href="'.route('login.scouts').'"', $html);

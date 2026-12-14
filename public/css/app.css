@@ -198,11 +198,11 @@ a:hover { color: var(--olive-dark); }
 .account-profile { gap: 6px; padding-left: 10px; }
 .account-profile svg { flex: none; }
 .account-name { max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Profile button with a chevron for a member with several team accounts: one split button,
-   the chevron opening a list of the other accounts (public/js/nav.js closes it on Escape
-   or a click elsewhere). */
-.account-profile-group { position: relative; display: flex; }
-.account-profile-group.has-switch .account-profile { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+/* Split buttons: the profile button (a member with several team accounts) and Inloggen,
+   with a chevron joined on the right that opens a small menu: the other accounts, or the
+   login page (public/js/nav.js closes it on Escape or a click elsewhere). */
+.account-split { position: relative; display: flex; }
+.account-split.has-switch > .button { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .account-actions .account-switch-toggle { padding: 4px 8px; border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -2px; list-style: none; }
 .account-switch-toggle::-webkit-details-marker { display: none; }
 .account-switch-toggle svg { transition: transform .15s; }
@@ -224,6 +224,7 @@ a:hover { color: var(--olive-dark); }
 }
 .account-switch-title { margin: 4px 10px 6px; color: var(--muted); font-size: .8125rem; font-weight: 700; }
 .account-switch-option {
+    display: block;
     padding: 8px 10px;
     border: 0;
     border-radius: 8px;
@@ -233,9 +234,10 @@ a:hover { color: var(--olive-dark); }
     font-size: .9375rem;
     font-weight: 700;
     text-align: left;
+    text-decoration: none;
     cursor: pointer;
 }
-.account-switch-option:hover, .account-switch-option:focus-visible { background: var(--lime-light); }
+.account-switch-option:hover, .account-switch-option:focus-visible { background: var(--lime-light); color: var(--ink); }
 /* A Groepsadmin guest: just the name, no profile button. */
 .account-guest { align-self: center; padding: 0 6px; font-weight: 600; font-size: .875rem; }
 
@@ -408,7 +410,6 @@ html:has(.sidenav[open]) { overflow: hidden; }
 .button-block { width: 100%; }
 .divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; color: var(--muted, #666); font-weight: 700; }
 .divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid currentColor; opacity: .35; }
-.account-login .account-login-more { padding: 4px 8px; }
 .button-logo { width: 24px; height: 24px; border-radius: 4px; flex: none; }
 
 /* Hero */
