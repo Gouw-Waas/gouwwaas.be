@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\Auth\AccountChoiceController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasskeyController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\ScoutsLoginController;
 use App\Http\Controllers\CertificateController;
@@ -115,6 +116,10 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:5,1');
 
+    // Logging in with a passkey (only the fallback admin has one).
+    Route::get('/login/passkey/opties', [PasskeyController::class, 'loginOptions'])->middleware('throttle:20,1')->name('login.passkey.options');
+    Route::post('/login/passkey', [PasskeyController::class, 'login'])->middleware('throttle:10,1')->name('login.passkey');
+
     Route::get('/wachtwoord-vergeten', [PasswordResetController::class, 'create'])->name('password.request');
     Route::post('/wachtwoord-vergeten', [PasswordResetController::class, 'store'])->middleware('throttle:5,1')->name('password.email');
     Route::get('/wachtwoord-herstellen/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
@@ -127,6 +132,15 @@ Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 Route::middleware('auth')->group(function () {
     Route::get('/profiel', [ProfileController::class, 'show'])->name('profiel');
     Route::put('/profiel/wachtwoord', [ProfileController::class, 'updatePassword'])->name('profiel.wachtwoord');
+
+    // The fallback admin's passkeys. Managing them needs a recent login or confirmation.
+    Route::middleware('throttle:20,1')->group(function () {
+        Route::get('/profiel/passkeys/bevestigen/opties', [PasskeyController::class, 'confirmOptions'])->name('passkeys.confirm.options');
+        Route::post('/profiel/passkeys/bevestigen', [PasskeyController::class, 'confirm'])->name('passkeys.confirm');
+        Route::get('/profiel/passkeys/opties', [PasskeyController::class, 'registrationOptions'])->name('passkeys.options');
+        Route::post('/profiel/passkeys', [PasskeyController::class, 'store'])->name('passkeys.store');
+        Route::delete('/profiel/passkeys/{passkey}', [PasskeyController::class, 'destroy'])->name('passkeys.destroy');
+    });
 
     // Also for the account linked to a function and for a district's team (RolePolicy).
     Route::get('/wie-is-wie/{role}/bewerken', [RoleController::class, 'edit'])->name('wie-is-wie.edit');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Auth\PasskeyController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password;
@@ -11,7 +12,13 @@ class ProfileController extends Controller
 {
     public function show(Request $request): View
     {
-        return view('profiel', ['user' => $request->user()]);
+        $user = $request->user();
+
+        return view('profiel', [
+            'user' => $user,
+            'passkeys' => $user->canUsePasskeys() ? $user->passkeys()->oldest()->get() : collect(),
+            'confirmed' => PasskeyController::recentlyConfirmed($request->session()),
+        ]);
     }
 
     public function updatePassword(Request $request): RedirectResponse

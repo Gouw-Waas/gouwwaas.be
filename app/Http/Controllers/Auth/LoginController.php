@@ -29,13 +29,15 @@ class LoginController extends Controller
             'password.required' => 'Vul je wachtwoord in.',
         ]);
 
-        if (! Auth::attempt([...$credentials, 'kind' => User::PASSWORD_KINDS], $request->boolean('remember'))) {
+        // A fallback admin with a passkey can't use its password (same message: nothing is revealed).
+        if (! Auth::attemptWhen([...$credentials, 'kind' => User::PASSWORD_KINDS], fn (User $user) => ! $user->hasPasskeys(), $request->boolean('remember'))) {
             throw ValidationException::withMessages([
                 'email' => 'Deze combinatie van e-mailadres en wachtwoord is niet correct.',
             ]);
         }
 
         $request->session()->regenerate();
+        $request->session()->passwordConfirmed();
 
         // A password login is no member login: drop whatever an earlier one left behind.
         MemberSession::forget($request->session());
