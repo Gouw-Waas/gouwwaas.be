@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Auth\GroepsadminMemberDirectory;
+use App\Auth\GroepsadminStaffDirectory;
 use App\Auth\MemberDirectory;
 use App\Auth\MemberSession;
+use App\Auth\StaffDirectory;
 use App\Models\User;
 use App\Payments\MolliePaymentGateway;
 use App\Payments\PaymentGateway;
@@ -29,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(PaymentGateway::class, fn () => new MolliePaymentGateway(config('services.mollie.key')));
         $this->app->bind(MemberDirectory::class, fn () => new GroepsadminMemberDirectory(config('gouw.member_api.base_url')));
+        $this->app->bind(StaffDirectory::class, fn () => new GroepsadminStaffDirectory(config('gouw.member_api.base_url')));
     }
 
     /**

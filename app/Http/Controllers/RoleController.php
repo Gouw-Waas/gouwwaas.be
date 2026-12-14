@@ -38,6 +38,7 @@ class RoleController extends Controller
             'adjuncten' => $filled->get(Role::ADJUNCT, collect()),
             'districtRoles' => $filled->get(Role::DISTRICT, collect()),
             'vacant' => $vacant->sortBy(fn (Role $role) => [$categoryOrder[$role->category], $role->position, $role->id])->values(),
+            'canSync' => RoleSyncController::allowed(request()),
             'districts' => ScoutGroup::districts(),
             'groupCounts' => ScoutGroup::query()->selectRaw('district, count(*) as total')->groupBy('district')->pluck('total', 'district'),
         ]);
