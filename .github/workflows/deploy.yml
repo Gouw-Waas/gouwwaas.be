@@ -75,6 +75,9 @@ jobs:
           MAIL_FROM_ADDRESS: ${{ secrets.MAIL_FROM_ADDRESS }}
           MOLLIE_API_KEY: ${{ secrets.MOLLIE_API_KEY }}
           KEYCLOAK_CLIENT_SECRET: ${{ secrets.KEYCLOAK_CLIENT_SECRET }}
+          KEYCLOAK_CLIENT_ID: ${{ vars.KEYCLOAK_CLIENT_ID }}
+          KEYCLOAK_REALM: ${{ vars.KEYCLOAK_REALM }}
+          KEYCLOAK_BASE_URL: ${{ vars.KEYCLOAK_BASE_URL }}
         run: php .github/scripts/production-env.php "$RUNNER_TEMP/.env.production"
 
       - name: Deploy

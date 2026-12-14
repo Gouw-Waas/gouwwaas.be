@@ -110,7 +110,6 @@ Route::middleware('throttle:30,1')->group(function () {
 
 // Choosing between the accounts of a member. Not behind `auth`: a member with several
 // accounts has not chosen one yet. The controller only serves people with a member session.
-Route::get('/account-kiezen', [AccountChoiceController::class, 'show'])->name('account.choose');
 Route::post('/account-kiezen', [AccountChoiceController::class, 'store'])->name('account.switch');
 
 Route::middleware('guest')->group(function () {

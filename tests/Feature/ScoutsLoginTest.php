@@ -76,18 +76,23 @@ class ScoutsLoginTest extends TestCase
         $this->assertSame($users, User::count());
     }
 
-    public function test_member_with_several_accounts_chooses_one(): void
+    public function test_member_with_several_accounts_starts_on_the_first_by_name_and_can_switch(): void
     {
-        $this->teamAccount('Account A');
         $b = $this->teamAccount('Account B', 'DISTRICTSCOMMISSARIS', 'O3001G');
+        $a = $this->teamAccount('Account A');
         $this->fakeKeycloak([new MemberFunction('O3000P', 'GROEPSLEIDER'), new MemberFunction('O3001G', 'DISTRICTSCOMMISSARIS')]);
 
-        $this->get('/login/scouts/callback')->assertRedirect(route('account.choose'));
-        $this->assertGuest();
+        $this->get('/login/scouts/callback')->assertRedirect(route('home'));
+        $this->assertAuthenticatedAs($a);
 
-        $this->get('/account-kiezen')->assertOk()->assertSee('Account A')->assertSee('Account B');
+        $this->get('/')->assertOk()->assertSee('Account B');
         $this->post('/account-kiezen', ['account' => $b->id])->assertRedirect(route('home'));
         $this->assertAuthenticatedAs($b);
+    }
+
+    public function test_the_account_choice_page_is_gone(): void
+    {
+        $this->get('/account-kiezen')->assertStatus(405);
     }
 
     public function test_member_can_switch_between_their_accounts(): void
@@ -208,11 +213,15 @@ class ScoutsLoginTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_password_users_are_not_offered_the_account_choice(): void
+    public function test_password_users_cannot_switch_accounts(): void
     {
-        $this->actingAs(User::factory()->local()->create())
-            ->get('/account-kiezen')
+        $user = User::factory()->local()->create();
+        $other = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post('/account-kiezen', ['account' => $other->id])
             ->assertRedirect(route('home'));
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_member_session_keeps_the_preferred_account_apart_and_knows_when_it_is_stale(): void
@@ -251,11 +260,9 @@ class ScoutsLoginTest extends TestCase
         $this->get('/login/scouts/callback');
         $this->travel(config('gouw.member_access_max_age') + 1)->minutes();
 
-        $this->get('/account-kiezen')->assertRedirect(route('login.scouts'));
-        $this->post('/account-kiezen', ['account' => $a->id])->assertRedirect(route('login.scouts'));
         $this->post('/account-kiezen', ['account' => $b->id])->assertRedirect(route('login.scouts'));
 
-        $this->assertGuest();
+        $this->assertAuthenticatedAs($a);
     }
 
     public function test_a_refused_login_by_a_logged_in_password_admin_keeps_the_message_on_the_home_page(): void

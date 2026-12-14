@@ -33,8 +33,17 @@ class PullProductionDataTest extends TestCase
             ['id' => 7, 'name' => 'Echte Admin', 'email' => 'echte.admin@example.be', 'password' => Hash::make('geheim'), 'is_admin' => true],
             ['id' => 8, 'name' => 'Leiding', 'email' => 'leiding@example.be', 'password' => Hash::make('geheim'), 'is_admin' => false],
         ]);
-        $production->table('account_functions')->insert(['user_id' => 8, 'function_name' => 'GRL']);
-        $production->table('activities')->insert(['id' => 3, 'user_id' => 7, 'title' => 'Gouwdag', 'slug' => 'gouwdag', 'description' => 'x', 'location' => 'Karree', 'starts_at' => '2026-12-01 10:00', 'registration_deadline' => '2026-11-30 10:00']);
+        $production->table('users')->insert(['id' => 9, 'name' => 'District Klaas', 'email' => 'klaas@example.be', 'password' => Hash::make('geheim'), 'remember_token' => 'onthoud', 'is_admin' => false, 'kind' => 'team', 'group_number' => 'O3001G']);
+        $production->table('account_functions')->insert([
+            ['user_id' => 8, 'function_name' => 'GRL'],
+            ['user_id' => 9, 'function_name' => 'DISTRICTSCOMMISSARIS'],
+        ]);
+        $production->table('roles')->where('id', 1)->update(['user_id' => 8]);
+        $production->table('roles')->where('id', 2)->update(['user_id' => 9]);
+        $production->table('activities')->insert([
+            ['id' => 3, 'user_id' => 7, 'title' => 'Gouwdag', 'slug' => 'gouwdag', 'description' => 'x', 'location' => 'Karree', 'starts_at' => '2026-12-01 10:00', 'registration_deadline' => '2026-11-30 10:00'],
+            ['id' => 4, 'user_id' => 9, 'title' => 'Districtsdag', 'slug' => 'districtsdag', 'description' => 'x', 'location' => 'Lokeren', 'starts_at' => '2026-12-02 10:00', 'registration_deadline' => '2026-12-01 10:00'],
+        ]);
         $production->table('activity_fields')->insert([
             ['id' => 1, 'activity_id' => 3, 'label' => 'Telefoon', 'type' => 'tel'],
             ['id' => 2, 'activity_id' => 3, 'label' => 'Tak', 'type' => 'select'],
@@ -59,14 +68,23 @@ class PullProductionDataTest extends TestCase
     {
         $this->artisan('db:pull-production', ['--force' => true])->assertSuccessful();
 
-        // Production accounts are never copied: the only user is the local admin, who owns the activities.
-        $this->assertSame(1, DB::table('users')->count());
-        $this->assertSame(0, DB::table('account_functions')->count()); // they belong to the accounts
-        $admin = DB::table('users')->first();
-        $this->assertSame('admin@gouwwaas.be', $admin->email);
+        // Password accounts are never copied: the local admin takes over what they owned.
+        $this->assertSame(['admin@gouwwaas.be', 'klaas@example.be'], DB::table('users')->orderBy('email')->pluck('email')->all());
+        $admin = DB::table('users')->where('email', 'admin@gouwwaas.be')->first();
         $this->assertTrue((bool) $admin->is_admin);
         $this->assertTrue(Hash::check('password', $admin->password));
-        $this->assertSame($admin->id, DB::table('activities')->value('user_id'));
+        $this->assertSame($admin->id, DB::table('activities')->where('id', 3)->value('user_id'));
+        $this->assertNull(DB::table('roles')->where('id', 1)->value('user_id'));
+
+        // Team accounts are copied with their functions, so a local Groepsadmin login finds them.
+        $team = DB::table('users')->where('id', 9)->first();
+        $this->assertSame('team', $team->kind);
+        $this->assertSame('O3001G', $team->group_number);
+        $this->assertFalse(Hash::check('geheim', $team->password));
+        $this->assertNull($team->remember_token);
+        $this->assertSame(['DISTRICTSCOMMISSARIS'], DB::table('account_functions')->pluck('function_name')->all());
+        $this->assertSame(9, (int) DB::table('activities')->where('id', 4)->value('user_id'));
+        $this->assertSame(9, (int) DB::table('roles')->where('id', 2)->value('user_id'));
 
         $registration = DB::table('registrations')->first();
         $this->assertNotSame('Jan Echt', $registration->name);

@@ -41,13 +41,27 @@
             <div class="account">
                 @if (auth()->check())
                     <div class="account-actions">
-                        <a href="{{ route('profiel') }}" @class(['button', 'button-ghost', 'button-small', 'account-profile', 'is-active' => request()->routeIs('profiel')]) title="Profiel">
-                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-                            <span class="visually-hidden">Profiel van </span><span class="account-name">@include('layouts._account-label')</span>
-                        </a>
-                        @if (\App\Auth\MemberSession::isMember(session()->driver()) && count(\App\Auth\MemberSession::accountIds(session()->driver())) > 1)
-                            <a href="{{ route('account.choose') }}" class="button button-ghost button-small">Ander account</a>
-                        @endif
+                        <div @class(['account-split', 'has-switch' => $otherAccounts->isNotEmpty()])>
+                            <a href="{{ route('profiel') }}" @class(['button', 'button-ghost', 'button-small', 'account-profile', 'is-active' => request()->routeIs('profiel')]) title="Profiel">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                                <span class="visually-hidden">Profiel van </span><span class="account-name">@include('layouts._account-label')</span>
+                            </a>
+                            @if ($otherAccounts->isNotEmpty())
+                                <details class="account-switch" data-account-switch>
+                                    <summary class="button button-ghost button-small account-switch-toggle" title="Ander account">
+                                        <span class="visually-hidden">Ander account</span>
+                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                    </summary>
+                                    <form method="POST" action="{{ route('account.switch') }}" class="account-switch-menu">
+                                        @csrf
+                                        <p class="account-switch-title">Wisselen naar</p>
+                                        @foreach ($otherAccounts as $other)
+                                            <button type="submit" name="account" value="{{ $other->id }}" class="account-switch-option">{{ $other->name }}</button>
+                                        @endforeach
+                                    </form>
+                                </details>
+                            @endif
+                        </div>
                         @can('admin')
                             <a href="{{ route('organisatie.edit') }}" @class(['button', 'button-ghost', 'button-small', 'is-active' => request()->routeIs('organisatie.*', 'gebruikers.*', 'attest.voorbeeld')])>Organisatie</a>
                         @endcan
@@ -65,7 +79,20 @@
                         </form>
                     </div>
                 @else
-                    <a href="{{ route('login') }}" class="button button-ghost button-small">Inloggen</a>
+                    <div class="account-actions">
+                        <div class="account-split has-switch">
+                            <a href="{{ route('login.scouts') }}" class="button button-ghost button-small">Inloggen</a>
+                            <details class="account-switch" data-account-switch>
+                                <summary class="button button-ghost button-small account-switch-toggle" title="Andere manieren om in te loggen">
+                                    <span class="visually-hidden">Andere manieren om in te loggen</span>
+                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
+                                <div class="account-switch-menu">
+                                    <a href="{{ route('login') }}" class="account-switch-option">Naar inlogscherm</a>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
                 @endif
             </div>
         </div>

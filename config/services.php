@@ -25,7 +25,7 @@ return [
 
     // Logging in with the scouts account (Scouts en Gidsen Vlaanderen's Keycloak).
     'keycloak' => [
-        'client_id' => env('KEYCLOAK_CLIENT_ID', 'O3000P'),
+        'client_id' => env('KEYCLOAK_CLIENT_ID'),
         'client_secret' => env('KEYCLOAK_CLIENT_SECRET'),
         'redirect' => '/login/scouts/callback',
         'base_url' => env('KEYCLOAK_BASE_URL', 'https://login.scoutsengidsenvlaanderen.be'),
@@ -34,12 +34,6 @@ return [
 
     'resend' => [
         'key' => env('RESEND_API_KEY'),
-    ],
-
-    'ses' => [
-        'key' => env('AWS_ACCESS_KEY_ID'),
-        'secret' => env('AWS_SECRET_ACCESS_KEY'),
-        'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
     'slack' => [
