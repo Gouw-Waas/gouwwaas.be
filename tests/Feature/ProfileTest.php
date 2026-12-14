@@ -151,4 +151,14 @@ class ProfileTest extends TestCase
 
         $this->assertTrue(Hash::check('password', $user->fresh()->password));
     }
+
+    public function test_the_root_admin_is_not_told_to_ask_an_admin_to_fix_their_details(): void
+    {
+        $this->actingAs(User::factory()->local()->create())->get('/profiel')
+            ->assertOk()
+            ->assertDontSee('Vraag een beheerder');
+
+        $this->actingAs(User::factory()->passwordUser()->create())->get('/profiel')
+            ->assertSee('Vraag een beheerder');
+    }
 }

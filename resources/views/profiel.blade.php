@@ -30,7 +30,8 @@
                         <dd>{{ $user->email }}</dd>
                     </div>
                 </dl>
-                @unless ($member)
+                {{-- Not for members (Groepsadmin) nor the root admin: there is no one above them to ask. --}}
+                @unless ($member || $user->isLocal())
                     <p class="muted small">Klopt je naam of e-mailadres niet? Vraag een beheerder om het aan te passen.</p>
                 @endunless
             </div>
