@@ -61,8 +61,10 @@ schema and copies the production data, reading production only (credentials from
 `.env.prod`). It refuses to run when the local database is the production database or
 when `APP_ENV=production`. On the way:
 
-- production accounts are **not** copied: the only local user is admin@gouwwaas.be
-  (password `password`), who takes over every activity;
+- team accounts are copied with their functions (and an unusable password), so a local
+  Groepsadmin login lands on the same team as in production;
+- password accounts are **not** copied: the local admin admin@gouwwaas.be (password
+  `password`) takes over their activities, and their wie-is-wie links are cleared;
 - registrants get fake names, e-mail addresses and answers (dropdown, checkbox and
   number answers are kept);
 - sessions, cache, jobs and password reset tokens are not copied;
