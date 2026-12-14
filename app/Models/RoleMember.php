@@ -6,6 +6,7 @@ use App\Support\PublicFile;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -47,10 +48,16 @@ class RoleMember extends Model
         return PublicFile::url(self::PHOTO_DISK, $this->photo_path);
     }
 
+    /**
+     * Removes the photo file once the surrounding transaction commits (straight away outside
+     * one), so a rolled-back delete or edit never leaves a member without their photo.
+     */
     public function deletePhoto(): void
     {
-        if ($this->photo_path) {
-            Storage::disk(self::PHOTO_DISK)->delete($this->photo_path);
+        $path = $this->photo_path;
+
+        if ($path) {
+            DB::afterCommit(fn () => Storage::disk(self::PHOTO_DISK)->delete($path));
         }
     }
 }
