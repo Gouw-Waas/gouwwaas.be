@@ -409,6 +409,16 @@ Add these under *Settings → Secrets and variables → Actions*:
 | `KEYCLOAK_CLIENT_SECRET` | Client secret of the `O3000P` client in the scouts Keycloak (login via the Groepsadmin). Without it, that login fails; the fallback admins' password login keeps working |
 | `MOLLIE_API_KEY` | Mollie API key for activity payments (`live_…` in production, from the Mollie dashboard under *Developers → API keys*). Without it, paid activities show an error at checkout |
 
+### GitHub variables
+
+Add these under *Settings → Secrets and variables → Actions → Variables* (they aren't secret):
+
+| Variable | Example / notes |
+| --- | --- |
+| `KEYCLOAK_CLIENT_ID` | Client id in the scouts Keycloak, e.g. `O3000P`. No default: without it, the login via the Groepsadmin fails |
+| `KEYCLOAK_REALM` | Optional, defaults to `scouts` |
+| `KEYCLOAK_BASE_URL` | Optional, defaults to `https://login.scoutsengidsenvlaanderen.be` |
+
 ### One-time server setup
 
 The web server's document root must point to `<DEPLOY_PATH>/current/public`. On
@@ -429,7 +439,8 @@ cd <DEPLOY_PATH>/current && php artisan user:create "Your Name" you@example.com
 
 ### Deploy checklist for the Groepsadmin login
 
-1. Add the GitHub secret `KEYCLOAK_CLIENT_SECRET` (client secret of `O3000P`).
+1. Add the GitHub variable `KEYCLOAK_CLIENT_ID` (e.g. `O3000P`) and the GitHub secret
+   `KEYCLOAK_CLIENT_SECRET` (that client's secret).
 2. In Keycloak, register the redirect URIs `https://<site>/login/scouts/callback` (and
    locally `http://localhost:8000/login/scouts/callback`) on client `O3000P`.
 3. Merge to `main` (this deploys). Existing accounts become gebruikers and keep their
