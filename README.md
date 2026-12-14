@@ -116,7 +116,7 @@ Groepsadmin, never both (`users.kind`):
 - **Fallback admin** (`local`): e-mail and password, always admin. Exists only on the server,
   created with `php artisan user:create "Name" email`; not listed on the website.
   It can (and should) add a **passkey** on its profile: from then on it only logs in with a
-  passkey (suggested in the e-mail field, or "Inloggen met een passkey"), its password stops
+  passkey (suggested in the e-mail field, or "Gebruik passkey"), its password stops
   working and "Wachtwoord vergeten" sends nothing. Add a second passkey as a spare; the last
   one can't be deleted. Lost them all? Over SSH, `php artisan passkeys:reset email` deletes
   them and prints a link to choose a new password. Passkeys are bound to the host (APP_URL), so

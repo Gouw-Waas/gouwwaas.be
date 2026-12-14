@@ -37,7 +37,7 @@ Google/iCloud if wanted.
 
 - **Login**: no third button. The e-mail field has `autocomplete="username webauthn"`, so
   the browser offers a saved passkey in its suggestions (conditional mediation). A small
-  link "Inloggen met een passkey" next to "Wachtwoord vergeten?" opens the browser's
+  link "Gebruik passkey" next to "Wachtwoord vergeten?" opens the browser's
   passkey dialog (also for the QR code from a phone). "Ingelogd blijven" applies to both.
 - **Profiel** (local accounts only): a "Passkeys" card listing name, when added and when
   last used, with a delete button (not on the last one), and an "Add passkey" form with a

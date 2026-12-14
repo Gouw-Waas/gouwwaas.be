@@ -41,10 +41,10 @@
                 <p class="form-note">
                     <a href="{{ route('password.request') }}">Wachtwoord vergeten?</a>
                     ·
-                    <button type="button" class="link-button" data-passkey-login
+                    <button type="button" class="link-button link-button-plain" data-passkey-login
                             data-options-url="{{ route('login.passkey.options') }}"
                             data-url="{{ route('login.passkey') }}"
-                            data-csrf="{{ csrf_token() }}">Inloggen met een passkey</button>
+                            data-csrf="{{ csrf_token() }}">Gebruik passkey</button>
                 </p>
                 <p class="error" role="alert" data-passkey-error hidden></p>
             </div>

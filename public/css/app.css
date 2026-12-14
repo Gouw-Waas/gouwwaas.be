@@ -1073,6 +1073,9 @@ a.group-row:hover .group-name { color: var(--olive); }
 }
 
 .link-button:hover { color: var(--ink); }
+/* Looks exactly like a normal link (the passkey button next to "Wachtwoord vergeten?"). */
+.link-button-plain { font-weight: inherit; text-underline-offset: 3px; }
+.link-button-plain:hover { color: var(--olive-dark); }
 .role-card-description .link-button { margin-top: 4px; }
 .role-card-adjunct .role-card-description { font-size: .9688rem; }
 

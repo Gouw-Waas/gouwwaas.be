@@ -123,7 +123,7 @@ class PasskeyTest extends TestCase
         $this->get('/login')
             ->assertOk()
             ->assertSee('autocomplete="username webauthn"', false)
-            ->assertSee('Inloggen met een passkey')
+            ->assertSee('Gebruik passkey')
             ->assertSee('js/passkeys.js');
     }
 
