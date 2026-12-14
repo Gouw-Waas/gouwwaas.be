@@ -186,6 +186,8 @@ class RoleSyncTest extends TestCase
         $this->fakeKeycloakReturn();
         $this->beAdminMember();
         $an = $this->role->members()->where('first_name', 'An')->value('id');
+        Role::create(['category' => Role::ADJUNCT, 'key' => 'jin', 'title' => 'Jin', 'position' => 1]);
+        Role::create(['category' => Role::ADJUNCT, 'key' => 'akabe', 'title' => 'Akabe', 'position' => 2]);
         $this->returnFromKeycloak();
 
         $response = $this->post('/wie-is-wie/groepsadmin/voorstel');
@@ -206,7 +208,9 @@ class RoleSyncTest extends TestCase
             ->assertSee('Jan Peeters')
             ->assertSee('An Janssens')
             ->assertSee('name="add[]" value="'.$this->role->id.':0" checked', false)
-            ->assertSee('name="remove[]" value="'.$an.'" checked', false);
+            ->assertSee('name="remove[]" value="'.$an.'" checked', false)
+            ->assertSee('<strong>Niet gekoppeld:</strong> Jin, Akabe', false)
+            ->assertDontSee('Overgeslagen');
     }
 
     public function test_review_says_when_everything_is_up_to_date(): void

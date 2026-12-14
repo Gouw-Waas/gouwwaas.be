@@ -53,16 +53,9 @@
             <p class="sync-note"><strong>Geen wijzigingen:</strong> {{ $unchanged->implode(', ') }}</p>
         @endif
 
-        @if ($proposal['skipped'] !== [])
-            <div class="sync-note">
-                <h2>Overgeslagen</h2>
-                <ul>
-                    @foreach ($proposal['skipped'] as $skipped)
-                        <li>{{ $skipped['title'] }} ({{ $skipped['reason'] }})</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
+        @foreach (collect($proposal['skipped'])->groupBy('reason') as $reason => $skipped)
+            <p class="sync-note"><strong>{{ \Illuminate\Support\Str::ucfirst($reason) }}:</strong> {{ $skipped->pluck('title')->implode(', ') }}</p>
+        @endforeach
 
         @if (! $changes)
             <p><a href="{{ route('wie-is-wie') }}" class="button">Terug</a></p>
