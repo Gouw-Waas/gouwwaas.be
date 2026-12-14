@@ -75,12 +75,11 @@ class GuestMemberTest extends TestCase
         $this->get('/activiteiten')->assertOk()->assertDontSee('Extern attest');
     }
 
-    public function test_a_guest_is_sent_home_from_the_account_choice(): void
+    public function test_a_guest_cannot_switch_to_an_account(): void
     {
         $team = User::factory()->create(['group_number' => 'O3000P']);
         $this->beGuest();
 
-        $this->get('/account-kiezen')->assertRedirect(route('home'));
         $this->post('/account-kiezen', ['account' => $team->id])->assertRedirect(route('home'));
 
         $this->assertGuest();

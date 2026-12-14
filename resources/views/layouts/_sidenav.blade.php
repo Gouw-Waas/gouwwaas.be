@@ -28,13 +28,19 @@
                                 <span><span class="visually-hidden">Profiel van </span>@include('layouts._account-label')</span>
                             </a>
                         </li>
-                        @if (\App\Auth\MemberSession::isMember(session()->driver()) && count(\App\Auth\MemberSession::accountIds(session()->driver())) > 1)
-                            <li><a href="{{ route('account.choose') }}" class="sidenav-link">Ander account</a></li>
-                        @endif
                         @can('admin')
                             <li><a href="{{ route('organisatie.edit') }}" @class(['sidenav-link', 'active' => request()->routeIs('organisatie.*', 'gebruikers.*', 'attest.voorbeeld')])>Organisatie</a></li>
                         @endcan
                     </ul>
+                    @if (($otherAccounts ?? collect())->isNotEmpty())
+                        <form method="POST" action="{{ route('account.switch') }}" class="sidenav-switch">
+                            @csrf
+                            <p class="sidenav-switch-title">Wisselen naar</p>
+                            @foreach ($otherAccounts as $other)
+                                <button type="submit" name="account" value="{{ $other->id }}" class="sidenav-link sidenav-switch-option">{{ $other->name }}</button>
+                            @endforeach
+                        </form>
+                    @endif
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="button button-ghost button-small">Uitloggen</button>
@@ -46,7 +52,8 @@
                         <button type="submit" class="button button-ghost button-small">Uitloggen</button>
                     </form>
                 @else
-                    <a href="{{ route('login') }}" class="button button-small">Inloggen</a>
+                    <a href="{{ route('login.scouts') }}" class="button button-small">Inloggen</a>
+                    <a href="{{ route('login') }}" class="sidenav-link">Andere manieren om in te loggen</a>
                 @endif
             </div>
         @endif

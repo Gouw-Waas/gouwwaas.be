@@ -55,3 +55,28 @@
         }
     });
 })();
+
+/*
+ * The account switcher next to the profile button is a <details>: it works without
+ * JavaScript; this only closes it on Escape or a click outside it.
+ */
+(() => {
+    const menu = document.querySelector('[data-account-switch]');
+
+    if (! menu) {
+        return;
+    }
+
+    document.addEventListener('click', (event) => {
+        if (menu.open && ! menu.contains(event.target)) {
+            menu.open = false;
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && menu.open) {
+            menu.open = false;
+            menu.querySelector('summary').focus();
+        }
+    });
+})();

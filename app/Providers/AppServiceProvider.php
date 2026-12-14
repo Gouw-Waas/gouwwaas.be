@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Auth\GroepsadminMemberDirectory;
 use App\Auth\MemberDirectory;
+use App\Auth\MemberSession;
 use App\Models\User;
 use App\Payments\MolliePaymentGateway;
 use App\Payments\PaymentGateway;
@@ -12,8 +13,10 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\View\View as ViewInstance;
 use SocialiteProviders\Keycloak\KeycloakExtendSocialite;
 use SocialiteProviders\Manager\SocialiteWasCalled;
 
@@ -40,6 +43,17 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(DiagnosingHealth::class, fn () => DB::select('select 1'));
 
         Event::listen(SocialiteWasCalled::class, [KeycloakExtendSocialite::class, 'handle']);
+
+        // A Groepsadmin member's other team accounts, for the chevron next to the profile
+        // button (and the side menu). Empty for anyone with only one account.
+        View::composer('layouts.app', function (ViewInstance $view) {
+            $session = session()->driver();
+            $ids = auth()->check() && MemberSession::isMember($session) ? MemberSession::accountIds($session) : [];
+
+            $view->with('otherAccounts', count($ids) > 1
+                ? User::whereIn('id', $ids)->whereKeyNot(auth()->id())->orderBy('name')->get()
+                : collect());
+        });
 
         Password::defaults(fn () => Password::min(8));
 

@@ -61,7 +61,20 @@ class NavigationTest extends TestCase
 
         $this->actingAs($a)->withSession($this->memberSession($a, $b))->get('/districten')->assertOk()
             ->assertSee('Ander account')
-            ->assertSee(route('account.choose'), false);
+            ->assertSee('Wisselen naar')
+            ->assertSee('Groep Lelie')
+            ->assertSee('action="'.route('account.switch').'"', false)
+            ->assertSee('name="account" value="'.$b->id.'"', false)
+            ->assertDontSee('name="account" value="'.$a->id.'"', false);
+    }
+
+    public function test_a_member_with_one_account_gets_no_switcher(): void
+    {
+        $a = User::factory()->create(['name' => 'District Klaas']);
+
+        $this->actingAs($a)->withSession($this->memberSession($a))->get('/districten')->assertOk()
+            ->assertDontSee('Ander account')
+            ->assertDontSee(route('account.switch'), false);
     }
 
     public function test_a_password_user_sees_just_their_name(): void
@@ -74,12 +87,15 @@ class NavigationTest extends TestCase
             ->assertDontSee('Robin ·');
     }
 
-    public function test_the_guest_login_button_goes_to_the_login_page(): void
+    public function test_the_guest_login_button_goes_to_keycloak_and_the_arrow_to_the_login_page(): void
     {
-        $html = $this->get('/districten')->assertOk()->getContent();
+        $html = $this->get('/districten')->assertOk()
+            ->assertSee('Andere manieren om in te loggen')
+            ->assertSee('Naar inlogscherm')
+            ->getContent();
 
+        $this->assertStringContainsString('href="'.route('login.scouts').'"', $html);
         $this->assertStringContainsString('href="'.route('login').'"', $html);
-        $this->assertStringNotContainsString('href="'.route('login.scouts').'"', $html);
     }
 
     public function test_subpages_mark_their_section(): void
