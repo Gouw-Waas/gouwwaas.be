@@ -198,6 +198,44 @@ a:hover { color: var(--olive-dark); }
 .account-profile { gap: 6px; padding-left: 10px; }
 .account-profile svg { flex: none; }
 .account-name { max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Profile button with a chevron for a member with several team accounts: one split button,
+   the chevron opening a list of the other accounts (public/js/nav.js closes it on Escape
+   or a click elsewhere). */
+.account-profile-group { position: relative; display: flex; }
+.account-profile-group.has-switch .account-profile { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.account-actions .account-switch-toggle { padding: 4px 8px; border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -2px; list-style: none; }
+.account-switch-toggle::-webkit-details-marker { display: none; }
+.account-switch-toggle svg { transition: transform .15s; }
+.account-switch[open] .account-switch-toggle svg { transform: rotate(180deg); }
+.account-switch-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 30;
+    display: grid;
+    min-width: 100%;
+    width: max-content;
+    max-width: 22em;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+.account-switch-title { margin: 4px 10px 6px; color: var(--muted); font-size: .8125rem; font-weight: 700; }
+.account-switch-option {
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: .9375rem;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+.account-switch-option:hover, .account-switch-option:focus-visible { background: var(--lime-light); }
 /* A Groepsadmin guest: just the name, no profile button. */
 .account-guest { align-self: center; padding: 0 6px; font-weight: 600; font-size: .875rem; }
 
@@ -324,6 +362,9 @@ html:has(.sidenav[open]) { overflow: hidden; }
 .sidenav-profile svg { flex: none; }
 .sidenav-account > .button { margin-left: 8px; }
 .sidenav-guest { margin: 0; padding-left: 8px; font-weight: 600; }
+.sidenav-account form.sidenav-switch { display: grid; justify-self: stretch; padding-left: 0; }
+.sidenav-switch-title { margin: 0 16px 4px; color: var(--muted); font-size: .875rem; font-weight: 700; }
+.sidenav-switch-option { border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
 
 /* Buttons */
 .button {

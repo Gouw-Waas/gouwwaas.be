@@ -7,7 +7,6 @@ use App\Auth\MemberDirectory;
 use App\Auth\MemberDirectoryUnavailable;
 use App\Auth\MemberSession;
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -71,11 +70,8 @@ class ScoutsLoginController extends Controller
         MemberSession::start($session, (string) $member->getName(), $accounts->pluck('id')->all(), $member->getEmail());
 
         $preferred = MemberSession::pullPreferredAccount($session);
-        $account = $accounts->firstWhere('id', $preferred) ?? ($accounts->count() === 1 ? $accounts->first() : null);
-
-        if (! $account instanceof User) {
-            return redirect()->route('account.choose');
-        }
+        // Otherwise the first by name; the chevron next to the profile button switches.
+        $account = $accounts->firstWhere('id', $preferred) ?? $accounts->first();
 
         Auth::login($account);
 

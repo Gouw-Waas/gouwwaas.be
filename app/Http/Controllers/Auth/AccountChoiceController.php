@@ -8,30 +8,13 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\View\View;
 
 class AccountChoiceController extends Controller
 {
-    public function show(Request $request): View|RedirectResponse
-    {
-        $session = $request->session();
-
-        // A guest has no accounts to choose from.
-        if (! MemberSession::isMember($session) || MemberSession::isGuest($session)) {
-            return redirect()->route('home');
-        }
-
-        // Too old to trust: log in again, which re-checks the functions.
-        if (MemberSession::isStale($session)) {
-            return redirect()->route('login.scouts');
-        }
-
-        return view('auth.account-kiezen', [
-            'accounts' => User::whereIn('id', MemberSession::accountIds($session))->orderBy('name')->get(),
-            'name' => MemberSession::name($session),
-        ]);
-    }
-
+    /**
+     * The chevron next to the profile button lists a member's other team accounts; picking
+     * one lands here.
+     */
     public function store(Request $request): RedirectResponse
     {
         $session = $request->session();

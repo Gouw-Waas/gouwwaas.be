@@ -91,9 +91,9 @@ class RefreshMemberAccessTest extends TestCase
         $this->fakeKeycloak([new MemberFunction('O3000P', 'GROEPSLEIDER'), new MemberFunction('O3002P', 'GROEPSLEIDER')]);
 
         $this->get('/profiel')->assertRedirect(route('login.scouts'));
-        $this->get('/login/scouts/callback')->assertRedirect(route('account.choose'));
-        $this->assertGuest();
-        $this->get('/account-kiezen')->assertOk()->assertSee('Account A')->assertSee($c->name)->assertDontSee('Account B');
+        $this->get('/login/scouts/callback')->assertRedirect(route('profiel'));
+        $this->assertAuthenticatedAs(User::where('name', 'Account A')->firstOrFail());
+        $this->get('/profiel')->assertOk()->assertSee($c->name)->assertDontSee('Account B');
     }
 
     public function test_a_recheck_that_matches_nothing_leaves_a_guest(): void
