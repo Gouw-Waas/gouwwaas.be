@@ -18,6 +18,7 @@
         @else
             <form method="POST" action="{{ route('wie-is-wie.sync.apply') }}" class="sync-proposal">
                 @csrf
+                <input type="hidden" name="proposal" value="{{ $sealed }}">
                 @foreach ($proposal['entries'] as $entry)
                     @if ($entry['add'] === [] && $entry['remove'] === [])
                         <p><strong>{{ $entry['title'] }}</strong>: geen wijzigingen</p>
@@ -61,4 +62,10 @@
             <p><a href="{{ route('wie-is-wie') }}" class="button">Terug</a></p>
         @endif
     </section>
+
+    <script nonce="{{ $cspNonce ?? '' }}">
+        // This page is the answer to the Groepsadmin login callback. Give it an address of its
+        // own, so a reload leads back to wie-is-wie instead of reusing a spent login code.
+        history.replaceState(null, '', @js(route('wie-is-wie.sync.review')));
+    </script>
 @endsection

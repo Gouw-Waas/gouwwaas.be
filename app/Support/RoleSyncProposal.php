@@ -99,7 +99,8 @@ class RoleSyncProposal
         return ['role_id' => $role->id, 'title' => $role->title, 'team' => $team->name, 'add' => $add, 'remove' => $remove, 'unchanged' => $unchanged];
     }
 
-    private static function key(string $first, string $last): string
+    /** What a person is matched on: first and last name, tidied and in lower case. */
+    public static function key(string $first, string $last): string
     {
         return AccountFunction::matchKey($first.' '.$last);
     }

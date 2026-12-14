@@ -11,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\RoleSyncController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
@@ -31,7 +32,7 @@ class ScoutsLoginController extends Controller
         return Socialite::driver('keycloak')->redirect();
     }
 
-    public function callback(Request $request, MemberDirectory $directory, MemberAccess $access): RedirectResponse
+    public function callback(Request $request, MemberDirectory $directory, MemberAccess $access): RedirectResponse|Response
     {
         // Only an admin member who is still logged in can be finishing a sync; anyone else is
         // logging in, whatever flag an abandoned round trip left behind.
@@ -95,7 +96,7 @@ class ScoutsLoginController extends Controller
      * The round trip of "Bijwerken vanuit Groepsadmin": the admin stays logged in whatever
      * happens, so a cancel or a spent state never goes through refuse().
      */
-    private function syncCallback(Request $request, string $startedBy): RedirectResponse
+    private function syncCallback(Request $request, string $startedBy): RedirectResponse|Response
     {
         $failed = redirect()->route('wie-is-wie')->with('status', RoleSyncController::FAILED);
 
