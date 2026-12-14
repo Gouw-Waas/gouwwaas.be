@@ -60,14 +60,14 @@
                         $linked = (string) old('user_id', $role->user_id);
                     @endphp
                     <div class="field">
-                        <label for="user_id">Wie mag deze functie bewerken? <span class="muted">(optioneel)</span></label>
+                        <label for="user_id">Wie mag deze functie bewerken?</label>
                         <select id="user_id" name="user_id" aria-describedby="user_id-hint @error('user_id') user_id-error @enderror" @error('user_id') aria-invalid="true" @enderror>
                             <option value="">Alleen beheerders</option>
                             @foreach ($linkable as $account)
                                 <option value="{{ $account->id }}" @selected($linked === (string) $account->id)>{{ $account->name }} ({{ $account->isTeam() ? 'team' : 'gebruiker' }})</option>
                             @endforeach
                         </select>
-                        <p class="hint" id="user_id-hint">
+                        <p class="hint" id="user_id-hint" data-info>
                             Dit team of deze gebruiker kan de functie, de contactgegevens en de mensen aanpassen.
                             @if ($role->category === App\Models\Role::DISTRICT)
                                 Het team van dit district kan dat altijd. Een gekoppeld account kan ook het district en zijn groepen bewerken.
@@ -80,7 +80,7 @@
                 @endcan
 
                 <div class="field">
-                    <label for="description">Beschrijving <span class="muted">(optioneel)</span></label>
+                    <label for="description">Beschrijving</label>
                     <textarea id="description" name="description" rows="5" maxlength="5000" aria-describedby="description-hint @error('description') description-error @enderror" @error('description') aria-invalid="true" @enderror>{{ old('description', $role->description) }}</textarea>
                     <p class="hint" id="description-hint">Laat een lege regel tussen alinea's.</p>
                     @error('description')
@@ -93,7 +93,7 @@
                 <h2>Contact</h2>
                 <p class="muted">Alles is optioneel: op de website verschijnt alleen wat je invult.</p>
 
-                <div class="form-grid">
+                <div class="form-grid form-grid-4">
                     @foreach ([
                         'email' => ['E-mailadres', 'email', 'bv. technieken@gouwwaas.be'],
                         'instagram' => ['Instagram', 'text', 'bv. @gouw.waas of een link'],

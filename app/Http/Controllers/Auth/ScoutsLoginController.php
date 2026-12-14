@@ -56,13 +56,19 @@ class ScoutsLoginController extends Controller
 
         $accounts = $access->accountsFor($functions);
 
+        $session = $request->session();
+
         if ($accounts->isEmpty()) {
-            return $this->refuse($request, 'Je hebt geen functie in de gouw of een district die toegang geeft tot deze website.');
+            // A password user who reached this by URL keeps their account.
+            if (Auth::check() && ! MemberSession::isMember($session)) {
+                return $this->refuse($request, 'Je hebt geen functie in de gouw of een district die toegang geeft tot deze website.');
+            }
+
+            return $this->startGuest($request, $member);
         }
 
-        $session = $request->session();
         $session->regenerate();
-        MemberSession::start($session, (string) $member->getName(), $accounts->pluck('id')->all());
+        MemberSession::start($session, (string) $member->getName(), $accounts->pluck('id')->all(), $member->getEmail());
 
         $preferred = MemberSession::pullPreferredAccount($session);
         $account = $accounts->firstWhere('id', $preferred) ?? ($accounts->count() === 1 ? $accounts->first() : null);
@@ -74,6 +80,25 @@ class ScoutsLoginController extends Controller
         Auth::login($account);
 
         return redirect()->intended(route('home'));
+    }
+
+    /**
+     * No team account matches: the member stays a guest, greeted by name and with the
+     * registration form prefilled, but never logged in, so nothing behind `auth` opens.
+     */
+    private function startGuest(Request $request, SocialiteUser $member): RedirectResponse
+    {
+        $session = $request->session();
+
+        if (Auth::check()) {
+            Auth::logout();
+        }
+        $session->regenerate();
+        MemberSession::start($session, (string) $member->getName(), [], $member->getEmail());
+        // An admin page that sent them to /login would only send them back there.
+        $session->forget('url.intended');
+
+        return redirect()->route('home')->with('status', 'Je bent ingelogd als gast: je functies geven geen toegang tot het beheer van deze website.');
     }
 
     private function refuse(Request $request, string $message): RedirectResponse

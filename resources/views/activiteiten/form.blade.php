@@ -41,55 +41,57 @@
             <div class="card">
                 <h2>Over de activiteit</h2>
 
-                <div class="field">
-                    <label for="title">Titel</label>
-                    <input id="title" type="text" name="title" value="{{ old('title', $activity->title) }}" required maxlength="255" @error('title') aria-invalid="true" aria-describedby="title-error" @enderror>
-                    @error('title')
-                        <p class="error" id="title-error">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div class="field">
-                    <label for="description">Beschrijving</label>
-                    <textarea id="description" name="description" rows="8" required maxlength="10000" aria-describedby="description-hint @error('description') description-error @enderror" @error('description') aria-invalid="true" @enderror>{{ old('description', $activity->description) }}</textarea>
-                    <p class="hint" id="description-hint">Laat een lege regel tussen alinea's.</p>
-                    @error('description')
-                        <p class="error" id="description-error">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div class="field">
-                    <label for="image">Achtergrondafbeelding <span class="muted">(optioneel)</span></label>
-                    @if ($activity->imageUrl())
-                        <div class="image-current">
-                            <img src="{{ $activity->imageUrl() }}" alt="Huidige achtergrondafbeelding" class="image-preview" data-image-preview>
-                            <label class="checkbox">
-                                <input type="checkbox" name="remove_image" value="1" @checked(old('remove_image'))>
-                                <span>Afbeelding verwijderen</span>
-                            </label>
-                        </div>
-                    @else
-                        <img src="" alt="Gekozen achtergrondafbeelding" class="image-preview" data-image-preview hidden>
-                    @endif
-                    <input id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp" data-image-input aria-describedby="image-hint @error('image') image-error @enderror" @error('image') aria-invalid="true" @enderror>
-                    <p class="hint" id="image-hint">
-                        Komt achter de titel bovenaan de pagina en verschijnt als voorbeeld wanneer iemand de link deelt
-                        (WhatsApp, Facebook…). Kies een liggende foto, liefst minstens 1200 pixels breed.
-                    </p>
-                    @error('image')
-                        <p class="error" id="image-error">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div class="field">
-                    <label for="location">Locatie</label>
-                    <input id="location" type="text" name="location" value="{{ old('location', $activity->location) }}" required maxlength="255" placeholder="bv. {{ \App\Models\Organisation::current()->address() }}" @error('location') aria-invalid="true" aria-describedby="location-error" @enderror>
-                    @error('location')
-                        <p class="error" id="location-error">{{ $message }}</p>
-                    @enderror
-                </div>
-
                 <div class="form-grid">
+                    <div class="field">
+                        <label for="title">Titel</label>
+                        <input id="title" type="text" name="title" value="{{ old('title', $activity->title) }}" required maxlength="255" @error('title') aria-invalid="true" aria-describedby="title-error" @enderror>
+                        @error('title')
+                            <p class="error" id="title-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="field">
+                        <label for="location">Locatie</label>
+                        <input id="location" type="text" name="location" value="{{ old('location', $activity->location) }}" required maxlength="255" placeholder="bv. {{ \App\Models\Organisation::current()->address() }}" @error('location') aria-invalid="true" aria-describedby="location-error" @enderror>
+                        @error('location')
+                            <p class="error" id="location-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="field">
+                        <label for="description">Beschrijving</label>
+                        <textarea id="description" name="description" rows="8" required maxlength="10000" aria-describedby="description-hint @error('description') description-error @enderror" @error('description') aria-invalid="true" @enderror>{{ old('description', $activity->description) }}</textarea>
+                        <p class="hint" id="description-hint">Laat een lege regel tussen alinea's.</p>
+                        @error('description')
+                            <p class="error" id="description-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="field">
+                        <label for="image">Achtergrondafbeelding</label>
+                        @if ($activity->imageUrl())
+                            <div class="image-current">
+                                <img src="{{ $activity->imageUrl() }}" alt="Huidige achtergrondafbeelding" class="image-preview" data-image-preview>
+                                <label class="checkbox">
+                                    <input type="checkbox" name="remove_image" value="1" @checked(old('remove_image'))>
+                                    <span>Afbeelding verwijderen</span>
+                                </label>
+                            </div>
+                        @else
+                            <img src="" alt="Gekozen achtergrondafbeelding" class="image-preview" data-image-preview hidden>
+                        @endif
+                        <input id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp" data-image-input aria-describedby="image-hint @error('image') image-error @enderror" @error('image') aria-invalid="true" @enderror>
+                        <p class="hint" id="image-hint" data-info>
+                            Komt achter de titel bovenaan de pagina en verschijnt als voorbeeld wanneer iemand de link deelt
+                            (WhatsApp, Facebook…). Kies een liggende foto, liefst minstens 1200 pixels breed.
+                        </p>
+                        @error('image')
+                            <p class="error" id="image-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="form-grid form-grid-3">
                     <div class="field">
                         <label for="starts_at">Begin</label>
                         <input id="starts_at" type="datetime-local" name="starts_at" value="{{ old('starts_at', $inputDate($activity->starts_at)) }}" required @error('starts_at') aria-invalid="true" aria-describedby="starts-at-error" @enderror>
@@ -99,7 +101,7 @@
                     </div>
 
                     <div class="field">
-                        <label for="ends_at">Einde <span class="muted">(optioneel)</span></label>
+                        <label for="ends_at">Einde</label>
                         <input id="ends_at" type="datetime-local" name="ends_at" value="{{ old('ends_at', $inputDate($activity->ends_at)) }}" @error('ends_at') aria-invalid="true" aria-describedby="ends-at-error" @enderror>
                         @error('ends_at')
                             <p class="error" id="ends-at-error">{{ $message }}</p>
@@ -127,9 +129,9 @@
                     </div>
 
                     <div class="field">
-                        <label for="capacity">Maximum aantal deelnemers <span class="muted">(optioneel)</span></label>
+                        <label for="capacity">Maximum aantal deelnemers</label>
                         <input id="capacity" type="number" name="capacity" min="1" max="10000" step="1" inputmode="numeric" value="{{ old('capacity', $activity->capacity) }}" aria-describedby="capacity-hint @error('capacity') capacity-error @enderror" @error('capacity') aria-invalid="true" @enderror>
-                        <p class="hint" id="capacity-hint">Leeg laten = geen maximum. Is de activiteit volzet, dan kan niemand zich nog inschrijven.</p>
+                        <p class="hint" id="capacity-hint" data-info>Leeg laten = geen maximum. Is de activiteit volzet, dan kan niemand zich nog inschrijven.</p>
                         @error('capacity')
                             <p class="error" id="capacity-error">{{ $message }}</p>
                         @enderror
@@ -140,17 +142,17 @@
             <div class="card">
                 <h2>Vorming</h2>
 
-                <div class="form-grid">
+                <div class="form-grid form-grid-3">
                     <div class="field">
-                        <label for="training_hours">Vormingsuren <span class="muted">(optioneel)</span></label>
+                        <label for="training_hours">Vormingsuren</label>
                         <input id="training_hours" type="text" name="training_hours" inputmode="decimal" maxlength="4" placeholder="bv. 7,5" value="{{ old('training_hours', $activity->trainingHoursLabel()) }}" aria-describedby="training_hours-hint @error('training_hours') training_hours-error @enderror" @error('training_hours') aria-invalid="true" @enderror>
-                        <p class="hint" id="training_hours-hint">Alleen nodig als deelnemers een deelnameattest krijgen. Leeg = geen attesten.</p>
+                        <p class="hint" id="training_hours-hint" data-info>Alleen nodig als deelnemers een deelnameattest krijgen. Leeg = geen attesten.</p>
                         @error('training_hours')
                             <p class="error" id="training_hours-error">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    @include('attesten._details-fields', ['selectedGroup' => old('organiser_group_id', $activity->organiser_group_id), 'selectedLead' => old('training_lead', $activity->training_lead)])
+                    @include('attesten._details-fields', ['withHours' => true, 'selectedGroup' => old('organiser_group_id', $activity->organiser_group_id), 'selectedLead' => old('training_lead', $activity->training_lead)])
                 </div>
             </div>
 
@@ -235,6 +237,28 @@
     </section>
 
     <script nonce="{{ $cspNonce ?? '' }}">
+        // Lead and responsible group only matter for a certificate: show them once training hours
+        // (more than 0) are filled in, and then the lead is required. Hidden fields are disabled,
+        // so they are not sent. Without JavaScript both are always shown.
+        (() => {
+            const hours = document.getElementById('training_hours');
+            const details = document.querySelectorAll('[data-training-detail]');
+            const lead = document.getElementById('training_lead');
+            if (! hours || ! details.length) return;
+
+            const update = () => {
+                const show = parseFloat(hours.value.replace(',', '.')) > 0;
+                details.forEach((field) => {
+                    field.hidden = ! show;
+                    field.querySelectorAll('select').forEach((select) => { select.disabled = ! show; });
+                });
+                lead.required = show;
+            };
+
+            hours.addEventListener('input', update);
+            update();
+        })();
+
         // Background image: phone photos are large, so make them at most 1920 pixels wide (JPEG)
         // before uploading, and show a preview. Without JavaScript the original is uploaded.
         (() => {

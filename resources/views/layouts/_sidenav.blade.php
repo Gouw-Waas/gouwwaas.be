@@ -20,7 +20,7 @@
 
         @if ($account ?? false)
             <div class="sidenav-account">
-                @auth
+                @if (auth()->check())
                     <ul class="sidenav-links">
                         <li>
                             <a href="{{ route('profiel') }}" @class(['sidenav-link', 'sidenav-profile', 'active' => request()->routeIs('profiel')])>
@@ -32,9 +32,15 @@
                             <li><a href="{{ route('account.choose') }}" class="sidenav-link">Ander account</a></li>
                         @endif
                         @can('admin')
-                            <li><a href="{{ route('organisatie.edit') }}" @class(['sidenav-link', 'active' => request()->routeIs('organisatie.*', 'gebruikers.*', 'attest.*')])>Organisatie</a></li>
+                            <li><a href="{{ route('organisatie.edit') }}" @class(['sidenav-link', 'active' => request()->routeIs('organisatie.*', 'gebruikers.*', 'attest.voorbeeld')])>Organisatie</a></li>
                         @endcan
                     </ul>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="button button-ghost button-small">Uitloggen</button>
+                    </form>
+                @elseif (\App\Auth\MemberSession::isGuest(session()->driver()))
+                    <p class="sidenav-guest">@include('layouts._guest-label')</p>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="button button-ghost button-small">Uitloggen</button>
@@ -42,7 +48,7 @@
                 @else
                     <a href="{{ route('login.scouts') }}" class="button button-small">Inloggen</a>
                     <a href="{{ route('login') }}" class="sidenav-link">Andere manieren om in te loggen</a>
-                @endauth
+                @endif
             </div>
         @endif
     </div>

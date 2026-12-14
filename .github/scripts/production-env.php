@@ -37,7 +37,7 @@ $env = [
 
     'SESSION_DRIVER' => 'database',
     'SESSION_LIFETIME' => '120',
-    'SESSION_ENCRYPT' => 'false',
+    'SESSION_ENCRYPT' => 'true',
     'SESSION_SECURE_COOKIE' => 'true',
     'CACHE_STORE' => 'database',
     'QUEUE_CONNECTION' => 'database',
@@ -56,10 +56,19 @@ $env = [
     // activities can't be paid for: the checkout shows an error.
     'MOLLIE_API_KEY' => getenv('MOLLIE_API_KEY') ?: '',
 
-    // Logging in with the scouts account (Keycloak). Base URL, realm and client id have
-    // defaults in config/services.php; without the secret, that login fails.
+    // Logging in with the scouts account (Keycloak). Without the client id or the secret,
+    // that login fails.
+    'KEYCLOAK_CLIENT_ID' => getenv('KEYCLOAK_CLIENT_ID') ?: '',
     'KEYCLOAK_CLIENT_SECRET' => getenv('KEYCLOAK_CLIENT_SECRET') ?: '',
 ];
+
+// Base URL and realm have defaults in config/services.php: only write them when set,
+// since an empty value would override that default.
+foreach (['KEYCLOAK_BASE_URL', 'KEYCLOAK_REALM'] as $name) {
+    if (getenv($name) !== false && getenv($name) !== '') {
+        $env[$name] = getenv($name);
+    }
+}
 
 $lines = [];
 

@@ -18,10 +18,11 @@ class MemberSession
     /**
      * @param  list<int>  $accountIds
      */
-    public static function start(Session $session, string $name, array $accountIds): void
+    public static function start(Session $session, string $name, array $accountIds, ?string $email = null): void
     {
         $session->put(self::KEY, [
             'name' => $name,
+            'email' => $email,
             'accounts' => $accountIds,
             'checked_at' => now()->timestamp,
         ]);
@@ -40,6 +41,19 @@ class MemberSession
     public static function name(Session $session): ?string
     {
         return $session->get(self::KEY.'.name');
+    }
+
+    public static function email(Session $session): ?string
+    {
+        return $session->get(self::KEY.'.email');
+    }
+
+    /**
+     * A member whose functions match no team account: greeted by name, never logged in.
+     */
+    public static function isGuest(Session $session): bool
+    {
+        return self::isMember($session) && self::accountIds($session) === [];
     }
 
     /**

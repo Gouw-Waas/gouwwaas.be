@@ -249,6 +249,12 @@ class ActivityController extends Controller
             'training_lead' => $validated['training_lead'] ?? null,
         ];
 
+        // Without training hours there is no certificate, so no lead or responsible group either.
+        if ($attributes['training_hours'] === null) {
+            $attributes['organiser_group_id'] = null;
+            $attributes['training_lead'] = null;
+        }
+
         return [$attributes, $validated['fields'] ?? []];
     }
 }

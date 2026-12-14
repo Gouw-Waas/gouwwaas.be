@@ -45,7 +45,7 @@
                 </div>
 
                 <div class="field">
-                    <label for="members-{{ $key }}-totem">Totem <span class="muted">(optioneel)</span></label>
+                    <label for="members-{{ $key }}-totem">Totem</label>
                     <input id="members-{{ $key }}-totem" type="text" name="members[{{ $key }}][totem]" value="{{ $member['totem'] ?? '' }}" maxlength="100" @error("members.{$key}.totem") aria-invalid="true" @enderror>
                     @error("members.{$key}.totem")
                         <p class="error">{{ $message }}</p>
@@ -53,7 +53,7 @@
                 </div>
 
                 <div class="field">
-                    <label for="members-{{ $key }}-title">Functietitel <span class="muted">(optioneel)</span></label>
+                    <label for="members-{{ $key }}-title">Functietitel</label>
                     <input id="members-{{ $key }}-title" type="text" name="members[{{ $key }}][title]" value="{{ $member['title'] ?? '' }}" maxlength="255" placeholder="bv. Districtscommissaris" @error("members.{$key}.title") aria-invalid="true" @enderror>
                     @error("members.{$key}.title")
                         <p class="error">{{ $message }}</p>

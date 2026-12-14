@@ -205,6 +205,18 @@ class ActivityTest extends TestCase
         $this->assertSame('Gouw Waas', $activity->organiserLabel());
     }
 
+    public function test_without_vormingsuren_lead_and_group_are_not_stored(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->post('/activiteiten', $this->payload(['title' => 'Geen vorming', 'training_lead' => 'gouw']))
+            ->assertSessionHasNoErrors();
+
+        $activity = Activity::where('title', 'Geen vorming')->firstOrFail();
+        $this->assertNull($activity->training_hours);
+        $this->assertNull($activity->training_lead);
+        $this->assertNull($activity->organiser_group_id);
+    }
+
     public function test_vorming_fields_have_their_own_section(): void
     {
         $this->actingAs(User::factory()->create())->get('/activiteiten/nieuw')

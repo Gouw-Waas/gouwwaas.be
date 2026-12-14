@@ -90,8 +90,7 @@ The site is in Dutch (`APP_LOCALE=nl`).
 - `/organisatie` – admins only ("Organisatie" in the header), four tabs: **Gegevens**
   (the organisation's name, address and e-mail), **Gebruikers & teams** (`/organisatie/gebruikers`:
   add, edit, convert and delete gebruikers and teams), **Attest**
-  (`/organisatie/attest`: certificate stamp and preview) and **Extern attest**
-  (`/organisatie/extern-attest`: certificates for an activity someone else organised)
+  (`/organisatie/attest`: certificate stamp and preview)
 
 **Users and admins.** Every account logs in **either** with a password **or** through the
 Groepsadmin, never both (`users.kind`):
@@ -238,7 +237,8 @@ without a vormingsverantwoordelijke on the activity, no certificates
 can be made and the overview says why.
 
 **External certificates.** When a group or district organised the activity and the gouw only
-provides the certificates, admins use Organisatie → Extern attest (`/organisatie/extern-attest`):
+provides the certificates, any logged-in user uses Activiteiten → Extern attest (`/activiteiten/extern-attest`, at most
+5 sends per 10 minutes):
 activity details (title, vormingsverantwoordelijke, optional responsible group, dates, vormingsuren, price) and a
 list of participants, pasted or as a CSV upload (name and e-mail per line, `;` or `,`, either
 order; an Excel export with a header works). Every line is checked before anything is sent.
@@ -409,6 +409,16 @@ Add these under *Settings → Secrets and variables → Actions*:
 | `KEYCLOAK_CLIENT_SECRET` | Client secret of the `O3000P` client in the scouts Keycloak (login via the Groepsadmin). Without it, that login fails; the fallback admins' password login keeps working |
 | `MOLLIE_API_KEY` | Mollie API key for activity payments (`live_…` in production, from the Mollie dashboard under *Developers → API keys*). Without it, paid activities show an error at checkout |
 
+### GitHub variables
+
+Add these under *Settings → Secrets and variables → Actions → Variables* (they aren't secret):
+
+| Variable | Example / notes |
+| --- | --- |
+| `KEYCLOAK_CLIENT_ID` | Client id in the scouts Keycloak, e.g. `O3000P`. No default: without it, the login via the Groepsadmin fails |
+| `KEYCLOAK_REALM` | Optional, defaults to `scouts` |
+| `KEYCLOAK_BASE_URL` | Optional, defaults to `https://login.scoutsengidsenvlaanderen.be` |
+
 ### One-time server setup
 
 The web server's document root must point to `<DEPLOY_PATH>/current/public`. On
@@ -429,7 +439,8 @@ cd <DEPLOY_PATH>/current && php artisan user:create "Your Name" you@example.com
 
 ### Deploy checklist for the Groepsadmin login
 
-1. Add the GitHub secret `KEYCLOAK_CLIENT_SECRET` (client secret of `O3000P`).
+1. Add the GitHub variable `KEYCLOAK_CLIENT_ID` (e.g. `O3000P`) and the GitHub secret
+   `KEYCLOAK_CLIENT_SECRET` (that client's secret).
 2. In Keycloak, register the redirect URIs `https://<site>/login/scouts/callback` (and
    locally `http://localhost:8000/login/scouts/callback`) on client `O3000P`.
 3. Merge to `main` (this deploys). Existing accounts become gebruikers and keep their

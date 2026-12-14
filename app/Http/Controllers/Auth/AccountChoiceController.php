@@ -16,7 +16,8 @@ class AccountChoiceController extends Controller
     {
         $session = $request->session();
 
-        if (! MemberSession::isMember($session)) {
+        // A guest has no accounts to choose from.
+        if (! MemberSession::isMember($session) || MemberSession::isGuest($session)) {
             return redirect()->route('home');
         }
 
@@ -35,7 +36,8 @@ class AccountChoiceController extends Controller
     {
         $session = $request->session();
 
-        if (! MemberSession::isMember($session)) {
+        // A guest has no accounts to choose from.
+        if (! MemberSession::isMember($session) || MemberSession::isGuest($session)) {
             return redirect()->route('home');
         }
 

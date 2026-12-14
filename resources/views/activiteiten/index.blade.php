@@ -7,7 +7,10 @@
         <div class="container page-header-row">
             <h1>Activiteiten</h1>
             @auth
-                <a href="{{ route('activiteiten.create') }}" class="button">Nieuwe activiteit</a>
+                <div class="header-actions">
+                    <a href="{{ route('attest.extern') }}" class="button button-ghost">Extern attest</a>
+                    <a href="{{ route('activiteiten.create') }}" class="button">Nieuwe activiteit</a>
+                </div>
             @endauth
         </div>
     </section>

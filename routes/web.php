@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\Admin\CertificateSettingsController;
-use App\Http\Controllers\Admin\ExternalCertificateController;
 use App\Http\Controllers\Admin\OrganisationController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AttendanceController;
@@ -13,6 +12,7 @@ use App\Http\Controllers\Auth\ScoutsLoginController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DistrictController;
+use App\Http\Controllers\ExternalCertificateController;
 use App\Http\Controllers\ManualRegistrationController;
 use App\Http\Controllers\PageBlockController;
 use App\Http\Controllers\ParticipantMailController;
@@ -43,6 +43,12 @@ Route::middleware('auth')->group(function () {
     // Before /activiteiten/{activity}, so "nieuw" isn't read as an activity slug.
     Route::get('/activiteiten/nieuw', [ActivityController::class, 'create'])->name('activiteiten.create');
     Route::post('/activiteiten', [ActivityController::class, 'store'])->name('activiteiten.store');
+    // Certificates for an activity a subgroup organised: sent from a list, nothing stored.
+    // Any logged-in user; rate-limited because every send mails a list of addresses.
+    Route::get('/activiteiten/extern-attest', [ExternalCertificateController::class, 'edit'])->name('attest.extern');
+    Route::post('/activiteiten/extern-attest', [ExternalCertificateController::class, 'send'])
+        ->middleware('throttle:5,10')
+        ->name('attest.extern.versturen');
     Route::get('/activiteiten/{activity}/bewerken', [ActivityController::class, 'edit'])->name('activiteiten.edit');
     Route::put('/activiteiten/{activity}', [ActivityController::class, 'update'])->name('activiteiten.update');
     Route::delete('/activiteiten/{activity}', [ActivityController::class, 'destroy'])->name('activiteiten.destroy');
@@ -116,9 +122,10 @@ Route::middleware('guest')->group(function () {
     Route::post('/wachtwoord-herstellen', [PasswordResetController::class, 'update'])->middleware('throttle:5,1')->name('password.update');
 });
 
-Route::middleware('auth')->group(function () {
-    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+// Not behind `auth`: a Groepsadmin guest (see MemberSession::isGuest) logs out here too.
+Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
+Route::middleware('auth')->group(function () {
     Route::get('/profiel', [ProfileController::class, 'show'])->name('profiel');
     Route::put('/profiel/wachtwoord', [ProfileController::class, 'updatePassword'])->name('profiel.wachtwoord');
 
@@ -137,8 +144,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/districten/groepen/{scoutGroup}', [ScoutGroupController::class, 'destroy'])->name('groepen.destroy');
 
     Route::middleware('can:admin')->group(function () {
-        // Organisatie (one button in the header): the organisation's details, the users and
-        // the participation certificate (stamp, signers, preview), as tabs.
+        // Organisatie (one button in the header): the organisation's details (with the logo and
+        // stamp of the participation certificate), the users and external certificates, as tabs.
         Route::prefix('organisatie')->group(function () {
             Route::get('/', [OrganisationController::class, 'edit'])->name('organisatie.edit');
             Route::put('/', [OrganisationController::class, 'update'])->name('organisatie.update');
@@ -149,13 +156,12 @@ Route::middleware('auth')->group(function () {
             Route::post('/gebruikers/{gebruiker}/wachtwoord-reset', [UserController::class, 'resetPassword'])
                 ->name('gebruikers.wachtwoord-reset');
 
-            Route::get('/attest', [CertificateSettingsController::class, 'edit'])->name('attest.instellingen');
-            Route::put('/attest', [CertificateSettingsController::class, 'update'])->name('attest.instellingen.update');
+            // The stamp moved to Gegevens; old links to the Attest tab land there.
+            Route::redirect('/attest', '/organisatie');
             Route::get('/attest/voorbeeld.pdf', [CertificateSettingsController::class, 'preview'])->name('attest.voorbeeld');
 
-            // Certificates for an activity a subgroup organised: sent from a list, nothing stored.
-            Route::get('/extern-attest', [ExternalCertificateController::class, 'edit'])->name('attest.extern');
-            Route::post('/extern-attest', [ExternalCertificateController::class, 'send'])->name('attest.extern.versturen');
+            // Extern attest moved to Activiteiten; old links land there.
+            Route::redirect('/extern-attest', '/activiteiten/extern-attest');
         });
 
         // Past activities: delete permanently, without refunds or e-mails.

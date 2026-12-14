@@ -1,6 +1,6 @@
 {{-- Logo upload with preview of the current logo. $logoUrl: current logo or null. --}}
 <div class="field">
-    <span class="label">Logo <span class="muted">(optioneel)</span></span>
+    <span class="label">Logo</span>
 
     <div class="logo-field">
         <div class="logo-preview" data-logo-preview>
@@ -13,7 +13,7 @@
 
         <div class="logo-field-inputs">
             <input id="logo" type="file" name="logo" accept="image/jpeg,image/png,image/webp" aria-describedby="logo-hint @error('logo') logo-error @enderror" @error('logo') aria-invalid="true" @enderror data-logo-input>
-            <p class="hint" id="logo-hint">jpg, png of webp, maximaal 2 MB. Bij voorkeur vierkant of liggend, met transparante achtergrond.</p>
+            <p class="hint" id="logo-hint" data-info>jpg, png of webp, maximaal 2 MB. Bij voorkeur vierkant of liggend, met transparante achtergrond.</p>
             @error('logo')
                 <p class="error" id="logo-error">{{ $message }}</p>
             @enderror
