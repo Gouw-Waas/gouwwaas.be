@@ -106,16 +106,23 @@ class RoleSyncTest extends TestCase
         return new StaffMember($first, $last, [new MemberFunction((string) District::query()->value('code'), 'Districtscommissaris')]);
     }
 
-    /** Runs the round trip and returns the sealed proposal from the page's form. */
+    /** The Keycloak return of a sync: parks the token and opens the proposal page. */
+    private function returnFromKeycloak(): void
+    {
+        $this->withSession(['wie_is_wie_sync' => 'Sam Scout'])
+            ->get('/login/scouts/callback')
+            ->assertRedirect(route('wie-is-wie.sync.review'))
+            ->assertSessionMissing('status');
+    }
+
+    /** Runs the round trip and the fetch; returns the sealed proposal from the page's form. */
     private function fetchProposal(): string
     {
         $this->fakeStaff([$this->dc('Jan', 'Peeters'), $this->dc('Piet', 'Peeters')]);
         $this->fakeKeycloakReturn();
         $this->beAdminMember();
-        $html = $this->withSession(['wie_is_wie_sync' => 'Sam Scout'])
-            ->get('/login/scouts/callback')
-            ->assertOk()
-            ->getContent();
+        $this->returnFromKeycloak();
+        $html = $this->post('/wie-is-wie/groepsadmin/voorstel')->assertOk()->getContent();
 
         $this->assertSame(1, preg_match('/name="proposal" value="([^"]+)"/', (string) $html, $match));
 
@@ -125,9 +132,7 @@ class RoleSyncTest extends TestCase
     public function test_button_only_for_admin_members(): void
     {
         $this->beAdminMember();
-        $this->get('/wie-is-wie')->assertSee('Bijwerken vanuit Groepsadmin')
-            ->assertSee('Bezig met ophalen uit de Groepsadmin')
-            ->assertSee('data-sync-busy role="status" hidden', false);
+        $this->get('/wie-is-wie')->assertSee('Bijwerken vanuit Groepsadmin');
     }
 
     public function test_no_button_or_access_for_a_fallback_admin(): void
@@ -157,14 +162,33 @@ class RoleSyncTest extends TestCase
         $this->assertSame('Sam Scout', session('wie_is_wie_sync'));
     }
 
-    public function test_callback_shows_the_proposal_without_storing_it(): void
+    public function test_the_callback_opens_the_proposal_page_at_once_with_a_spinner(): void
+    {
+        $this->fakeStaff([$this->dc('Jan', 'Peeters')]);
+        $this->fakeKeycloakReturn();
+        $this->beAdminMember();
+
+        $this->returnFromKeycloak();
+
+        $this->assertCount(0, $this->staffCalls); // not fetched yet
+        $this->assertAuthenticatedAs($this->admin);
+        $this->assertNull(session('wie_is_wie_sync'));
+        $this->get('/wie-is-wie/groepsadmin/voorstel')
+            ->assertOk()
+            ->assertSee('Bezig met ophalen uit de Groepsadmin')
+            ->assertSee('action="'.route('wie-is-wie.sync.fetch').'"', false)
+            ->assertDontSee('access-token');
+    }
+
+    public function test_the_fetch_uses_the_token_once_and_shows_the_proposal_without_storing_it(): void
     {
         $this->fakeStaff([$this->dc('Jan', 'Peeters'), $this->dc('Piet', 'Peeters')]);
         $this->fakeKeycloakReturn();
         $this->beAdminMember();
         $an = $this->role->members()->where('first_name', 'An')->value('id');
+        $this->returnFromKeycloak();
 
-        $response = $this->withSession(['wie_is_wie_sync' => 'Sam Scout'])->get('/login/scouts/callback');
+        $response = $this->post('/wie-is-wie/groepsadmin/voorstel');
 
         $organisation = Organisation::current()->code;
         $this->assertSame([['token' => 'access-token', 'groups' => [$organisation, ...District::ordered()->pluck('code')->all()]]], $this->staffCalls->getArrayCopy());
@@ -190,8 +214,32 @@ class RoleSyncTest extends TestCase
         $this->fakeStaff([$this->dc('An', 'Janssens'), $this->dc('Piet', 'Peeters')]);
         $this->fakeKeycloakReturn();
         $this->beAdminMember();
-        $this->withSession(['wie_is_wie_sync' => 'Sam Scout'])->get('/login/scouts/callback')
+        $this->returnFromKeycloak();
+
+        $this->post('/wie-is-wie/groepsadmin/voorstel')
             ->assertSee('Alles is al up-to-date.')->assertDontSee('Toepassen');
+    }
+
+    public function test_the_token_cannot_be_used_twice_or_late(): void
+    {
+        $this->fakeStaff([$this->dc('Jan', 'Peeters')]);
+        $this->fakeKeycloakReturn();
+        $this->beAdminMember();
+        $this->returnFromKeycloak();
+        $this->post('/wie-is-wie/groepsadmin/voorstel')->assertOk();
+
+        $this->post('/wie-is-wie/groepsadmin/voorstel')
+            ->assertRedirect(route('wie-is-wie'))
+            ->assertSessionHas('status', RoleSyncController::NO_PROPOSAL);
+        $this->get('/wie-is-wie/groepsadmin/voorstel')->assertRedirect(route('wie-is-wie'));
+
+        $this->returnFromKeycloak();
+        $this->travel(3)->minutes();
+        $this->post('/wie-is-wie/groepsadmin/voorstel')
+            ->assertRedirect(route('wie-is-wie'))
+            ->assertSessionHas('status', RoleSyncController::NO_PROPOSAL);
+        $this->assertCount(1, $this->staffCalls);
+        $this->assertStringNotContainsString('access-token', serialize(session()->all()));
     }
 
     public function test_fetch_failure_changes_nothing_and_keeps_the_login(): void
@@ -200,8 +248,9 @@ class RoleSyncTest extends TestCase
         $this->fakeKeycloakReturn();
         $this->beAdminMember();
 
-        $this->withSession(['wie_is_wie_sync' => 'Sam Scout'])
-            ->get('/login/scouts/callback')
+        $this->returnFromKeycloak();
+
+        $this->post('/wie-is-wie/groepsadmin/voorstel')
             ->assertRedirect(route('wie-is-wie'))
             ->assertSessionHas('status', 'Groepsadmin kon niet gelezen worden, probeer opnieuw.');
         $this->assertAuthenticatedAs($this->admin);
@@ -220,6 +269,8 @@ class RoleSyncTest extends TestCase
             ->assertSessionHas('status', 'Je kwam terug als een ander Groepsadmin-account; er is niets bijgewerkt.');
         $this->assertAuthenticatedAs($this->admin);
         $this->assertSame('Sam Scout', session('member.name'));
+        $this->assertCount(0, $this->staffCalls);
+        $this->post('/wie-is-wie/groepsadmin/voorstel')->assertRedirect(route('wie-is-wie'));
         $this->assertCount(0, $this->staffCalls);
     }
 

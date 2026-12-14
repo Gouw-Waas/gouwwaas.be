@@ -559,8 +559,7 @@ html:has(.sidenav[open]) { overflow: hidden; }
 
 .toast-close:hover { background: rgba(255, 255, 255, .12); color: #fff; }
 
-/* "Bijwerken vanuit Groepsadmin" while the fetch runs (wie-is-wie/index). */
-.button.is-busy { opacity: .6; cursor: progress; }
+/* "Bijwerken vanuit Groepsadmin" while the fetch runs (wie-is-wie/sync-loading). */
 .sync-busy { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-weight: 600; }
 .sync-busy[hidden] { display: none; }
 .spinner {

@@ -133,6 +133,7 @@ Route::middleware('auth')->group(function () {
     // Bijwerken vanuit Groepsadmin: admins logged in through the Groepsadmin (checked in the controller).
     Route::get('/wie-is-wie/groepsadmin', [RoleSyncController::class, 'start'])->name('wie-is-wie.sync');
     Route::get('/wie-is-wie/groepsadmin/voorstel', [RoleSyncController::class, 'review'])->name('wie-is-wie.sync.review');
+    Route::post('/wie-is-wie/groepsadmin/voorstel', [RoleSyncController::class, 'fetch'])->name('wie-is-wie.sync.fetch');
     Route::post('/wie-is-wie/groepsadmin', [RoleSyncController::class, 'apply'])->name('wie-is-wie.sync.apply');
     Route::get('/wie-is-wie/{role}/bewerken', [RoleController::class, 'edit'])->name('wie-is-wie.edit');
     Route::put('/wie-is-wie/{role}', [RoleController::class, 'update'])->name('wie-is-wie.update');

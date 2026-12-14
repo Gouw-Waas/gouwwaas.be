@@ -6,12 +6,10 @@ use App\Auth\MemberAccess;
 use App\Auth\MemberDirectory;
 use App\Auth\MemberDirectoryUnavailable;
 use App\Auth\MemberSession;
-use App\Auth\StaffDirectory;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\RoleSyncController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
@@ -32,7 +30,7 @@ class ScoutsLoginController extends Controller
         return Socialite::driver('keycloak')->redirect();
     }
 
-    public function callback(Request $request, MemberDirectory $directory, MemberAccess $access): RedirectResponse|Response
+    public function callback(Request $request, MemberDirectory $directory, MemberAccess $access): RedirectResponse
     {
         // Only an admin member who is still logged in can be finishing a sync; anyone else is
         // logging in, whatever flag an abandoned round trip left behind.
@@ -96,14 +94,15 @@ class ScoutsLoginController extends Controller
      * The round trip of "Bijwerken vanuit Groepsadmin": the admin stays logged in whatever
      * happens, so a cancel or a spent state never goes through refuse().
      */
-    private function syncCallback(Request $request, string $startedBy): RedirectResponse|Response
+    private function syncCallback(Request $request, string $startedBy): RedirectResponse
     {
-        $failed = redirect()->route('wie-is-wie')->with('status', RoleSyncController::FAILED);
+        // Built only when needed: with() flashes the message at once, even if never returned.
+        $failed = fn () => redirect()->route('wie-is-wie')->with('status', RoleSyncController::FAILED);
 
         if ($request->query('error')) {
             Log::warning('Groepsadmin sync: Keycloak returned an error.', ['error' => $request->query('error'), 'description' => $request->query('error_description')]);
 
-            return $failed;
+            return $failed();
         }
 
         try {
@@ -112,18 +111,18 @@ class ScoutsLoginController extends Controller
             // Typically a second click on the button, whose round trip replaced this one's state.
             Log::warning('Groepsadmin sync: invalid OAuth state.');
 
-            return $failed;
+            return $failed();
         } catch (Throwable $e) {
             report($e);
 
-            return $failed;
+            return $failed();
         }
 
         if (! $member instanceof SocialiteUser) {
-            return $failed;
+            return $failed();
         }
 
-        return app(RoleSyncController::class)->callback($request, $member, $startedBy, app(StaffDirectory::class));
+        return app(RoleSyncController::class)->callback($request, $member, $startedBy);
     }
 
     /**

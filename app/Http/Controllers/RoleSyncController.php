@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\RoleMember;
 use App\Support\RoleSyncProposal;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -24,9 +25,10 @@ use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirect;
 
 /**
  * "Bijwerken vanuit Groepsadmin" on /wie-is-wie: a fresh Keycloak round trip gives the admin's
- * token, which is used at once to read the gouw and district staff and never stored. The
- * proposal (names and ids only) is shown at once and travels in the form, sealed (encrypted
- * and signed) for this admin and for a limited time: nothing waits in the session.
+ * token. The callback parks it in the (encrypted) session and opens the proposal page at once,
+ * which shows a spinner while it asks for the fetch; the fetch takes the token out again, so
+ * it lives there for seconds only. The proposal (names and ids only) travels in the form,
+ * sealed (encrypted and signed) for this admin and for a limited time.
  */
 /**
  * @phpstan-import-type Proposal from RoleSyncProposal
@@ -37,6 +39,12 @@ class RoleSyncController extends Controller
     public const FLAG = 'wie_is_wie_sync';
 
     public const FAILED = 'Bijwerken vanuit de Groepsadmin is niet gelukt. Probeer het opnieuw.';
+
+    /** Session key of the token between the callback and the fetch. */
+    private const TOKEN = 'wie_is_wie_sync_token';
+
+    /** How long the parked token may wait for the fetch. */
+    private const TOKEN_MAX_AGE_SECONDS = 120;
 
     public const NO_PROPOSAL = 'Er is geen voorstel meer; klik opnieuw op Bijwerken vanuit Groepsadmin.';
 
@@ -59,9 +67,10 @@ class RoleSyncController extends Controller
     }
 
     /**
-     * Called by the scouts login callback when it finds the flag (already pulled).
+     * Called by the scouts login callback when it finds the flag (already pulled): parks the
+     * token for the fetch and opens the proposal page, which shows a spinner meanwhile.
      */
-    public function callback(Request $request, SocialiteUser $member, string $startedBy, StaffDirectory $directory): RedirectResponse|Response
+    public function callback(Request $request, SocialiteUser $member, string $startedBy): RedirectResponse
     {
         abort_unless(self::allowed($request), 403);
 
@@ -69,10 +78,44 @@ class RoleSyncController extends Controller
             return redirect()->route('wie-is-wie')->with('status', 'Je kwam terug als een ander Groepsadmin-account; er is niets bijgewerkt.');
         }
 
+        $request->session()->put(self::TOKEN, ['token' => $member->token, 'at' => now()->timestamp]);
+
+        return redirect()->route('wie-is-wie.sync.review');
+    }
+
+    /**
+     * The proposal page while it loads: a spinner, and a form that asks for the fetch at once
+     * (submitted by its script; without JavaScript, by its button). Without a parked token
+     * (a reload, or a page from the history) there is nothing to fetch.
+     */
+    public function review(Request $request): View|RedirectResponse
+    {
+        abort_unless(self::allowed($request), 403);
+
+        if (! $request->session()->has(self::TOKEN)) {
+            return redirect()->route('wie-is-wie')->with('status', self::NO_PROPOSAL);
+        }
+
+        return view('wie-is-wie.sync-loading');
+    }
+
+    /**
+     * Reads the gouw and district staff with the parked token (used once) and shows the proposal.
+     */
+    public function fetch(Request $request, StaffDirectory $directory): RedirectResponse|Response
+    {
+        abort_unless(self::allowed($request), 403);
+
+        $parked = $request->session()->pull(self::TOKEN);
+        if (! is_array($parked) || ! is_string($parked['token'] ?? null) || ! is_int($parked['at'] ?? null)
+            || now()->timestamp - $parked['at'] > self::TOKEN_MAX_AGE_SECONDS) {
+            return redirect()->route('wie-is-wie')->with('status', self::NO_PROPOSAL);
+        }
+
         $groups = [Organisation::current()->code, ...District::ordered()->pluck('code')->all()];
 
         try {
-            $staff = $directory->staff($member->token, $groups);
+            $staff = $directory->staff($parked['token'], $groups);
         } catch (MemberDirectoryUnavailable) {
             return redirect()->route('wie-is-wie')->with('status', 'Groepsadmin kon niet gelezen worden, probeer opnieuw.');
         }
@@ -85,19 +128,11 @@ class RoleSyncController extends Controller
             $changes = $changes || $entry['add'] !== [] || $entry['remove'] !== [];
         }
 
-        // Shown straight away, on the callback's URL: the page moves its address to the
-        // review route, so a reload ends on wie-is-wie instead of a spent Keycloak code.
+        // The answer to a POST: the page moves its address to the review route, so a reload
+        // ends on wie-is-wie instead of asking to send the form again.
         return response()
             ->view('wie-is-wie.sync', ['proposal' => $proposal, 'changes' => $changes, 'sealed' => self::seal($proposal)])
             ->header('Cache-Control', 'no-store');
-    }
-
-    /** What a reload of the proposal page lands on: the proposal lived only in that page. */
-    public function review(Request $request): RedirectResponse
-    {
-        abort_unless(self::allowed($request), 403);
-
-        return redirect()->route('wie-is-wie')->with('status', self::NO_PROPOSAL);
     }
 
     /**
