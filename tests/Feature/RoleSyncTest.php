@@ -14,6 +14,7 @@ use App\Models\Role;
 use App\Models\RoleMember;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
@@ -118,7 +119,8 @@ class RoleSyncTest extends TestCase
     public function test_button_only_for_admin_members(): void
     {
         $this->beAdminMember();
-        $this->get('/wie-is-wie')->assertSee('Bijwerken vanuit Groepsadmin');
+        $this->get('/wie-is-wie')->assertSee('Bijwerken vanuit Groepsadmin')
+            ->assertSee('Bezig met ophalen uit de Groepsadmin');
     }
 
     public function test_no_button_or_access_for_a_fallback_admin(): void
@@ -214,6 +216,7 @@ class RoleSyncTest extends TestCase
     {
         $this->fakeKeycloakReturn(failure: new InvalidStateException);
         $this->beAdminMember();
+        $log = Log::spy();
 
         $this->withSession(['wie_is_wie_sync' => 'Sam Scout'])
             ->get('/login/scouts/callback')
@@ -221,16 +224,19 @@ class RoleSyncTest extends TestCase
             ->assertSessionHas('status', 'Bijwerken vanuit de Groepsadmin is niet gelukt. Probeer het opnieuw.');
         $this->assertAuthenticatedAs($this->admin);
         $this->assertSame('Sam Scout', session('member.name'));
+        $log->shouldHaveReceived('warning')->once()->with('Groepsadmin sync: invalid OAuth state.');
     }
 
     public function test_keycloak_error_keeps_the_login(): void
     {
         $this->beAdminMember();
+        $log = Log::spy();
 
         $this->withSession(['wie_is_wie_sync' => 'Sam Scout'])
             ->get('/login/scouts/callback?error=access_denied')
             ->assertRedirect(route('wie-is-wie'));
         $this->assertAuthenticatedAs($this->admin);
+        $log->shouldHaveReceived('warning')->once()->with('Groepsadmin sync: Keycloak returned an error.', ['error' => 'access_denied', 'description' => null]);
     }
 
     public function test_flag_without_admin_member_session_is_treated_as_a_login(): void

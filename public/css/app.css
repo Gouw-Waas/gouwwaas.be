@@ -559,6 +559,21 @@ html:has(.sidenav[open]) { overflow: hidden; }
 
 .toast-close:hover { background: rgba(255, 255, 255, .12); color: #fff; }
 
+/* "Bijwerken vanuit Groepsadmin" while the fetch runs (wie-is-wie/index). */
+.button.is-busy { opacity: .6; cursor: progress; }
+.sync-busy { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-weight: 600; }
+.spinner {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border: 3px solid var(--border);
+    border-top-color: var(--olive);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+
 @keyframes toast-in {
     from { opacity: 0; transform: translateY(-12px); }
 }

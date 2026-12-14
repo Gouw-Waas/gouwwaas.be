@@ -12,6 +12,7 @@ use App\Http\Controllers\RoleSyncController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 use Laravel\Socialite\Two\User as SocialiteUser;
@@ -99,12 +100,17 @@ class ScoutsLoginController extends Controller
         $failed = redirect()->route('wie-is-wie')->with('status', RoleSyncController::FAILED);
 
         if ($request->query('error')) {
+            Log::warning('Groepsadmin sync: Keycloak returned an error.', ['error' => $request->query('error'), 'description' => $request->query('error_description')]);
+
             return $failed;
         }
 
         try {
             $member = Socialite::driver('keycloak')->user();
         } catch (InvalidStateException) {
+            // Typically a second click on the button, whose round trip replaced this one's state.
+            Log::warning('Groepsadmin sync: invalid OAuth state.');
+
             return $failed;
         } catch (Throwable $e) {
             report($e);

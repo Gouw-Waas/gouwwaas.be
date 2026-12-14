@@ -8,7 +8,11 @@
             <h1>Wie is wie</h1>
             <p class="lead">Deze mensen vind je regelmatig terug in gouwhuis Karree.</p>
             @if ($canSync)
-                <a href="{{ route('wie-is-wie.sync') }}" class="button">Bijwerken vanuit Groepsadmin</a>
+                <a href="{{ route('wie-is-wie.sync') }}" class="button" data-sync-button>Bijwerken vanuit Groepsadmin</a>
+                <p class="sync-busy" data-sync-busy role="status" hidden>
+                    <span class="spinner" aria-hidden="true"></span>
+                    Bezig met ophalen uit de Groepsadmin. Dit kan tot een halve minuut duren.
+                </p>
             @endif
         </div>
     </section>
@@ -141,6 +145,33 @@
 
             update();
             addEventListener('resize', update);
+        })();
+
+        // Fetching from the Groepsadmin happens before the next page loads, so this page stays
+        // in view meanwhile: say so, and ignore more clicks (a second round trip would spoil
+        // the first one's Keycloak state).
+        (() => {
+            const button = document.querySelector('[data-sync-button]');
+            const busy = document.querySelector('[data-sync-busy]');
+            if (! button || ! busy) return;
+
+            button.addEventListener('click', (event) => {
+                if (button.getAttribute('aria-disabled') === 'true') {
+                    event.preventDefault();
+                    return;
+                }
+                button.setAttribute('aria-disabled', 'true');
+                button.classList.add('is-busy');
+                busy.hidden = false;
+            });
+
+            // Back from Keycloak via the back button: the page comes from the cache as it was left.
+            addEventListener('pageshow', (event) => {
+                if (! event.persisted) return;
+                button.removeAttribute('aria-disabled');
+                button.classList.remove('is-busy');
+                busy.hidden = true;
+            });
         })();
     </script>
 @endsection
