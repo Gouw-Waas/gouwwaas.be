@@ -6,6 +6,7 @@ use App\Auth\MemberAccess;
 use App\Auth\MemberDirectory;
 use App\Auth\MemberDirectoryUnavailable;
 use App\Auth\MemberSession;
+use App\Auth\ReturnPage;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,8 +21,10 @@ class ScoutsLoginController extends Controller
 {
     private const FAILED = 'Inloggen via de Groepsadmin is niet gelukt. Probeer het opnieuw.';
 
-    public function redirect(): SymfonyRedirect
+    public function redirect(Request $request): SymfonyRedirect
     {
+        ReturnPage::rememberPrevious($request);
+
         return Socialite::driver('keycloak')->redirect();
     }
 
@@ -91,10 +94,11 @@ class ScoutsLoginController extends Controller
         }
         $session->regenerate();
         MemberSession::start($session, (string) $member->getName(), [], $member->getEmail());
-        // An admin page that sent them to /login would only send them back there.
-        $session->forget('url.intended');
+        // Back to the page they were on, unless only logged-in users can open it.
+        $intended = $session->pull('url.intended');
+        $target = is_string($intended) && ReturnPage::openToGuests($intended) ? $intended : route('home');
 
-        return redirect()->route('home')->with('status', 'Je bent ingelogd als gast: je functies geven geen toegang tot het beheer van deze website.');
+        return redirect()->to($target)->with('status', 'Je bent ingelogd als gast: je functies geven geen toegang tot het beheer van deze website.');
     }
 
     private function refuse(Request $request, string $message): RedirectResponse
