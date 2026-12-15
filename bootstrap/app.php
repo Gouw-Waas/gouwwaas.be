@@ -23,6 +23,12 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // CSP and other security headers on every response.
         $middleware->append(SecurityHeaders::class);
 
+        // Only answer for the host of APP_URL (and its subdomains); any other Host header is a
+        // 400. Links in mails (password resets, invitations) are built from the request's
+        // host, so a forged Host would otherwise send someone a real link to another site.
+        // Not applied locally or in tests (Laravel skips it there).
+        $middleware->trustHosts();
+
         // Members get their functions checked again every few hours.
         $middleware->appendToGroup('web', RefreshMemberAccess::class);
     })

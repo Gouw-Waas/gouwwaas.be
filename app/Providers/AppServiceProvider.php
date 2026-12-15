@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Payments\MolliePaymentGateway;
 use App\Payments\PaymentGateway;
 use Illuminate\Foundation\Events\DiagnosingHealth;
+use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -63,6 +64,11 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Password::defaults(fn () => Password::min(8));
+
+        // Mails are Markdown: {{ }} escapes HTML but not Markdown, so a registrant named
+        // "[Betaal hier](https://…)" would get a working link in a mail sent by us. This
+        // escapes [, ], \ and < in every value echoed into a Markdown mail.
+        Markdown::withSecuredEncoding();
 
         // Dutch day and month names in translatedFormat()
         Date::setLocale(config('app.locale'));
