@@ -34,6 +34,7 @@ class ScoutsLoginTest extends TestCase
         $member->token = 'access-token';
         $provider = Mockery::mock();
         $provider->shouldReceive('user')->andReturn($member);
+        $provider->shouldReceive('redirect')->andReturn(redirect()->away('https://keycloak.test/auth'));
         Socialite::shouldReceive('driver')->with('keycloak')->andReturn($provider);
 
         $this->app->bind(MemberDirectory::class, fn () => new class($functions) implements MemberDirectory
@@ -141,6 +142,51 @@ class ScoutsLoginTest extends TestCase
         $this->fakeKeycloak([new MemberFunction('X9999Z', 'LID')]);
 
         $this->get('/login/scouts/callback')->assertRedirect(route('home'));
+        $this->assertNull(session('url.intended'));
+    }
+
+    public function test_logging_in_from_the_header_returns_to_the_page_you_were_on(): void
+    {
+        $team = $this->teamAccount('Groepsleiding Waas');
+        $this->get('/districten')->assertOk();
+        $this->fakeKeycloak([new MemberFunction('O3000P', 'GROEPSLEIDER')]);
+
+        $this->get('/login/scouts')->assertRedirect();
+        $this->get('/login/scouts/callback')->assertRedirect(url('/districten'));
+
+        $this->assertAuthenticatedAs($team);
+    }
+
+    public function test_logging_in_through_the_login_page_returns_to_the_page_before_it(): void
+    {
+        $this->teamAccount('Groepsleiding Waas');
+        $this->get('/wie-is-wie')->assertOk();
+        $this->get('/login')->assertOk();
+        $this->fakeKeycloak([new MemberFunction('O3000P', 'GROEPSLEIDER')]);
+
+        $this->get('/login/scouts')->assertRedirect();
+        $this->get('/login/scouts/callback')->assertRedirect(url('/wie-is-wie'));
+    }
+
+    public function test_a_password_login_returns_to_the_page_before_the_login_page(): void
+    {
+        $user = User::factory()->local()->create();
+        $this->get('/activiteiten')->assertOk();
+        $this->get('/login')->assertOk();
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(url('/activiteiten'));
+    }
+
+    public function test_a_guest_returns_to_the_public_page_they_were_on(): void
+    {
+        $this->get('/districten')->assertOk();
+        $this->fakeKeycloak([new MemberFunction('X9999Z', 'LID')]);
+
+        $this->get('/login/scouts')->assertRedirect();
+        $this->get('/login/scouts/callback')->assertRedirect(url('/districten'));
+
+        $this->assertTrue(MemberSession::isGuest(session()->driver()));
         $this->assertNull(session('url.intended'));
     }
 

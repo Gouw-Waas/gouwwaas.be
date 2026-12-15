@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Auth\MemberSession;
+use App\Auth\ReturnPage;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -13,8 +14,10 @@ use Illuminate\View\View;
 
 class LoginController extends Controller
 {
-    public function create(): View
+    public function create(Request $request): View
     {
+        ReturnPage::rememberPrevious($request);
+
         return view('auth.login');
     }
 
@@ -48,11 +51,14 @@ class LoginController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        // Before invalidate(), which forgets the previous page.
+        $target = ReturnPage::afterLogout($request);
+
         Auth::logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home');
+        return redirect()->to($target);
     }
 }
