@@ -46,8 +46,9 @@ Google/iCloud if wanted.
 ## Locally
 
 - Browsers allow WebAuthn on `http://localhost`, so `dev:local` works. A passkey is bound
-  to the host (`relying_party_id` = APP_URL's host): local and production passkeys never
-  mix.
+  to APP_URL's host without `www.` (`config/passkeys.php`): production answers on both
+  gouwwaas.be and www.gouwwaas.be, and one passkey works on both. Local and production
+  passkeys never mix.
 - `db:pull-production` doesn't copy the `passkeys` table, and the `LocalAdminSeeder`
   deletes the local admin's passkeys, so `admin@gouwwaas.be` / `password` always works
   after `dev:local`.
