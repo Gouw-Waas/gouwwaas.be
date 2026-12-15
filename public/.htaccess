@@ -5,6 +5,20 @@
 
     RewriteEngine On
 
+    # One address: https://www.gouwwaas.be (APP_URL). Passkeys, sessions and the security
+    # headers rely on it. Only for gouwwaas.be hosts, so a local Apache isn't affected.
+    # 302 while trying it out; becomes 301 (permanent, cached by browsers) once it works.
+
+    # http -> https, unless a proxy in front of the server already did TLS (no redirect loop).
+    RewriteCond %{HTTP_HOST} gouwwaas\.be$ [NC]
+    RewriteCond %{HTTPS} off
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    RewriteRule ^ https://www.gouwwaas.be%{REQUEST_URI} [L,R=302]
+
+    # gouwwaas.be -> www.gouwwaas.be
+    RewriteCond %{HTTP_HOST} ^gouwwaas\.be$ [NC]
+    RewriteRule ^ https://www.gouwwaas.be%{REQUEST_URI} [L,R=302]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
