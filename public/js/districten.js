@@ -43,13 +43,17 @@
     map.on('click focus', () => map.scrollWheelZoom.enable());
     mapElement.addEventListener('mouseleave', () => map.scrollWheelZoom.disable());
 
+    // Leaflet puts a string tooltip in innerHTML: names are typed by district teams, so
+    // pass a text node instead.
+    const text = (value) => document.createTextNode(value);
+
     // District outlines (districts without one in the GeoJSON file are skipped).
     const outlines = new Map();
     data.districts.filter((d) => d.boundary).forEach((d) => {
         const outline = L.polygon(d.boundary, {
             color: d.color, weight: 2, fillColor: d.color, fillOpacity: 0.08,
         }).addTo(map);
-        outline.bindTooltip(`District ${d.name}`, { sticky: true });
+        outline.bindTooltip(text(`District ${d.name}`), { sticky: true });
         outline.on('click', () => select(`district-${d.key}`));
         outlines.set(d.key, outline);
     });
@@ -80,7 +84,7 @@
             ? L.circleMarker([group.lat, group.lng], { ...ringStyle(group, 'normal'), interactive: false }).addTo(map)
             : null;
         const marker = L.circleMarker([group.lat, group.lng], markerStyle(group, 'normal')).addTo(map);
-        marker.bindTooltip(group.akabe ? `${group.name} · Akabe` : group.name, { direction: 'top', offset: [0, -8] });
+        marker.bindTooltip(text(group.akabe ? `${group.name} · Akabe` : group.name), { direction: 'top', offset: [0, -8] });
         marker.on('click', () => select(group.id));
         markers.set(group.id, { marker, ring, group });
     });
