@@ -6,7 +6,8 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
- * The only account in a local database: admin@gouwwaas.be / password.
+ * The only account in a local database: admin@gouwwaas.be / password (without passkeys,
+ * so the password works).
  */
 class LocalAdminSeeder extends Seeder
 {
@@ -26,5 +27,8 @@ class LocalAdminSeeder extends Seeder
             'kind' => User::KIND_LOCAL,
             'email_verified_at' => now(),
         ])->save();
+
+        // A passkey would switch the password off: locally the password always works.
+        $admin->passkeys()->delete();
     }
 }

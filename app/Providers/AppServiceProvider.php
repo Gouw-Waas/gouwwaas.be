@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View as ViewInstance;
+use Laravel\Passkeys\Passkeys;
 use SocialiteProviders\Keycloak\KeycloakExtendSocialite;
 use SocialiteProviders\Manager\SocialiteWasCalled;
 
@@ -32,6 +33,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PaymentGateway::class, fn () => new MolliePaymentGateway(config('services.mollie.key')));
         $this->app->bind(MemberDirectory::class, fn () => new GroepsadminMemberDirectory(config('gouw.member_api.base_url')));
         $this->app->bind(StaffDirectory::class, fn () => new GroepsadminStaffDirectory(config('gouw.member_api.base_url')));
+
+        // Our own passkey routes (Auth\PasskeyController): only the fallback admin has passkeys.
+        Passkeys::ignoreRoutes();
     }
 
     /**

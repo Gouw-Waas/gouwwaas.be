@@ -39,6 +39,8 @@ class PullProductionData extends Command
     private const SKIP = [
         'migrations', 'sessions', 'cache', 'cache_locks', 'jobs', 'job_batches',
         'failed_jobs', 'password_reset_tokens',
+        // Bound to the production host, so useless locally; and the admin isn't copied.
+        'passkeys',
     ];
 
     private const PRODUCTION_ENV_FILE = '.env.prod';

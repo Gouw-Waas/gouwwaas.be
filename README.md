@@ -115,6 +115,12 @@ Groepsadmin, never both (`users.kind`):
   in minutes, default 480). Only a fallback admin can mark a team as admin.
 - **Fallback admin** (`local`): e-mail and password, always admin. Exists only on the server,
   created with `php artisan user:create "Name" email`; not listed on the website.
+  It can (and should) add a **passkey** on its profile: from then on it only logs in with a
+  passkey (suggested in the e-mail field, or "Gebruik passkey"), its password stops
+  working and "Wachtwoord vergeten" sends nothing. Add a second passkey as a spare; the last
+  one can't be deleted. Lost them all? Over SSH, `php artisan passkeys:reset email` deletes
+  them and prints a link to choose a new password. Passkeys are bound to the host (APP_URL), so
+  the production admin can't log in on `dev:prod`; locally `admin@gouwwaas.be` never has one.
 
 Switching an account on its edit form: **gebruiker → team** drops the password and logs the
 account out; **team → gebruiker** removes the group, the functions and the admin mark and

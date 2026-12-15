@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PasswordResetController extends Controller
@@ -23,7 +24,14 @@ class PasswordResetController extends Controller
     {
         $request->validate(['email' => ['required', 'email']]);
 
-        $status = Password::sendResetLink([...$request->only('email'), 'kind' => User::PASSWORD_KINDS]);
+        $credentials = [...$request->only('email'), 'kind' => User::PASSWORD_KINDS];
+
+        // A fallback admin with a passkey has no password to reset: send nothing, say the same.
+        if (Password::getUser($credentials)?->hasPasskeys()) {
+            return back()->with('status', __(Password::RESET_LINK_SENT));
+        }
+
+        $status = Password::sendResetLink($credentials);
 
         if ($status === Password::RESET_THROTTLED) {
             return back()->withInput()->withErrors(['email' => __($status)]);
@@ -52,6 +60,12 @@ class PasswordResetController extends Controller
         $status = Password::reset(
             [...$request->only('email', 'password', 'password_confirmation', 'token'), 'kind' => User::PASSWORD_KINDS],
             function (User $user, string $password) {
+                // Links sent before the account got a passkey no longer work
+                // (passkeys:reset deletes the passkeys before it makes a link).
+                if ($user->hasPasskeys()) {
+                    throw ValidationException::withMessages(['email' => __(Password::INVALID_TOKEN)]);
+                }
+
                 $user->forceFill([
                     'password' => $password,
                     'remember_token' => Str::random(60),
