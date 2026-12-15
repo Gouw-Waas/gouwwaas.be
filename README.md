@@ -119,8 +119,9 @@ Groepsadmin, never both (`users.kind`):
   passkey (suggested in the e-mail field, or "Gebruik passkey"), its password stops
   working and "Wachtwoord vergeten" sends nothing. Add a second passkey as a spare; the last
   one can't be deleted. Lost them all? Over SSH, `php artisan passkeys:reset email` deletes
-  them and prints a link to choose a new password. Passkeys are bound to the host (APP_URL), so
-  the production admin can't log in on `dev:prod`; locally `admin@gouwwaas.be` never has one.
+  them and prints a link to choose a new password. Passkeys are bound to APP_URL's domain
+  without `www.` (`config/passkeys.php`), so one works on both gouwwaas.be and
+  www.gouwwaas.be, but not on `dev:prod`; locally `admin@gouwwaas.be` never has one.
 
 Switching an account on its edit form: **gebruiker → team** drops the password and logs the
 account out; **team → gebruiker** removes the group, the functions and the admin mark and
