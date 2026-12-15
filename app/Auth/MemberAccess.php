@@ -2,7 +2,6 @@
 
 namespace App\Auth;
 
-use App\Models\AccountFunction;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -19,25 +18,20 @@ class MemberAccess
      */
     public function accountsFor(array $functions): Collection
     {
-        $namesByGroup = [];
-        foreach ($functions as $function) {
-            $namesByGroup[strtoupper($function->group)][AccountFunction::matchKey($function->function)] = true;
-        }
+        $groups = array_values(array_unique(array_map(fn (MemberFunction $function) => strtoupper($function->group), $functions)));
 
-        if ($namesByGroup === []) {
+        if ($groups === []) {
             return new Collection;
         }
 
         // Names are compared in PHP, so the match is the same on every database collation.
         return User::query()
             ->where('kind', User::KIND_TEAM)
-            ->whereIn('group_number', array_keys($namesByGroup))
+            ->whereIn('group_number', $groups)
             ->with('functionLinks')
             ->orderBy('name')
             ->get()
-            ->filter(fn (User $team) => $team->functionLinks->contains(
-                fn (AccountFunction $link) => isset($namesByGroup[strtoupper((string) $team->group_number)][AccountFunction::matchKey($link->function_name)])
-            ))
+            ->filter(fn (User $team) => MemberFunctions::holdsTeamFunction($functions, $team))
             ->values();
     }
 }

@@ -14,14 +14,16 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
+use Laravel\Passkeys\Contracts\PasskeyUser;
+use Laravel\Passkeys\PasskeyAuthenticatable;
 
 // is_admin and kind are deliberately not fillable: they can't be set through any form.
 #[Fillable(['name', 'email', 'password', 'group_number'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, PasskeyAuthenticatable;
 
     /** A fallback admin with a password. */
     public const KIND_LOCAL = 'local';
@@ -59,10 +61,24 @@ class User extends Authenticatable
         return $this->kind === self::KIND_TEAM;
     }
 
-    /** Logs in with a password: a fallback admin or a gebruiker. */
+    /** Only the fallback admin can log in with a passkey (see the passkeys design). */
+    public function canUsePasskeys(): bool
+    {
+        return $this->isLocal();
+    }
+
+    /**
+     * A fallback admin with a passkey: its password no longer works (login, reset, profile).
+     */
+    public function hasPasskeys(): bool
+    {
+        return $this->canUsePasskeys() && $this->hasPasskeysEnabled();
+    }
+
+    /** Logs in with a password: a fallback admin without a passkey, or a gebruiker. */
     public function usesPassword(): bool
     {
-        return in_array($this->kind, self::PASSWORD_KINDS, true);
+        return in_array($this->kind, self::PASSWORD_KINDS, true) && ! $this->hasPasskeys();
     }
 
     /**

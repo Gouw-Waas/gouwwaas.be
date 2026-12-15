@@ -1,0 +1,8 @@
+{
+  "id": "__ID__",
+  "vgagegevens": {"voornaam": "__FIRST__", "achternaam": "__LAST__", "geboortedatum": "1990-01-01", "beperking": false, "verhoogdekinderbijslag": false, "verminderdlidgeld": false},
+  "functies": [
+    {"groep": "O3100D", "functie": "9a7e5d30-6c1b-4f08-8d2a-3e4b5c6d7f02", "code": "DC", "omschrijving": "Districtscommissaris", "begin": "2021-01-01T00:00:00.000+01:00"},
+    {"groep": "O3100D", "functie": "c3d2e1f0-a9b8-4c7d-b6e5-f4a3b2c1d003", "code": "ADC", "omschrijving": "Adjunct districtscommissaris", "begin": "2019-01-01T00:00:00.000+01:00", "einde": "__YESTERDAY__"}
+  ]
+}
