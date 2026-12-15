@@ -51,11 +51,14 @@ class LoginController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        // Before invalidate(), which forgets the previous page.
+        $target = ReturnPage::afterLogout($request);
+
         Auth::logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home');
+        return redirect()->to($target);
     }
 }

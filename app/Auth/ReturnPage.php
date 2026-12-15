@@ -7,9 +7,9 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
- * Where a login sends you back to. The `auth` middleware only remembers the page it bounced
- * you from; a login started from the header button on a public page remembered nothing, so
- * everyone landed on the home page.
+ * Where a login or logout sends you back to. The `auth` middleware only remembers the page it
+ * bounced you from; a login started from the header button on a public page remembered
+ * nothing, so everyone landed on the home page.
  */
 final class ReturnPage
 {
@@ -25,15 +25,30 @@ final class ReturnPage
      */
     public static function rememberPrevious(Request $request): void
     {
-        $session = $request->session();
-        $url = $session->previousUrl();
+        $url = self::previous($request);
+
+        if ($url !== null) {
+            $request->session()->put('url.intended', $url);
+        }
+    }
+
+    /**
+     * Where to land after logging out: the page you were on, unless it needs a login (an
+     * edit page, the profile), which would only send you to /login.
+     */
+    public static function afterLogout(Request $request): string
+    {
+        $url = self::previous($request);
+
+        return $url !== null && self::openToGuests($url) ? $url : route('home');
+    }
+
+    private static function previous(Request $request): ?string
+    {
+        $url = $request->session()->previousUrl();
         $route = $url === null ? null : self::route($url);
 
-        if ($route === null || in_array($route->getName(), self::LOGIN_ROUTES, true)) {
-            return;
-        }
-
-        $session->put('url.intended', $url);
+        return $route === null || in_array($route->getName(), self::LOGIN_ROUTES, true) ? null : $url;
     }
 
     /** A guest is never logged in, so a page behind `auth` would only send them to /login. */

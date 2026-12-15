@@ -67,4 +67,22 @@ class SiteTest extends TestCase
 
         $this->assertGuest();
     }
+
+    public function test_logging_out_stays_on_a_public_page(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->get('/districten')->assertOk();
+
+        $this->post('/logout')->assertRedirect(url('/districten'));
+        $this->assertGuest();
+    }
+
+    public function test_logging_out_from_a_page_behind_login_goes_home(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->get('/profiel')->assertOk();
+
+        $this->post('/logout')->assertRedirect(route('home'));
+        $this->assertGuest();
+    }
 }
